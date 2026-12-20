@@ -6,3 +6,4 @@ license.workspace = true
 
 [dependencies]
 egui = "0.31"
+xo-core = { path = "../xo-core" }
