@@ -184,11 +184,7 @@ fn render_library(ui: &mut egui::Ui, state: &mut UiState, theme: &Theme) {
             } else {
                 "Add a track"
             };
-            ui.label(
-                RichText::new(form_title)
-                    .strong()
-                    .color(theme.primary_text),
-            );
+            ui.label(RichText::new(form_title).strong().color(theme.primary_text));
             ui.add_space(8.0);
             ui.add(
                 TextEdit::singleline(&mut state.new_track_title)
@@ -439,11 +435,7 @@ fn track_row(ui: &mut egui::Ui, track: &Track, theme: &Theme) {
     ui.add_space(6.0);
 }
 
-fn track_row_with_actions(
-    ui: &mut egui::Ui,
-    track: &Track,
-    theme: &Theme,
-) -> (bool, bool) {
+fn track_row_with_actions(ui: &mut egui::Ui, track: &Track, theme: &Theme) -> (bool, bool) {
     let mut edit_clicked = false;
     let mut delete_clicked = false;
     Frame::new()
@@ -476,13 +468,10 @@ fn track_row_with_actions(
                             .color(theme.secondary_text),
                     );
                 });
-                ui.with_layout(
-                    egui::Layout::right_to_left(egui::Align::Center),
-                    |ui| {
-                        delete_clicked = ui.small_button("Delete").clicked();
-                        edit_clicked = ui.small_button("Edit").clicked();
-                    },
-                );
+                ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                    delete_clicked = ui.small_button("Delete").clicked();
+                    edit_clicked = ui.small_button("Edit").clicked();
+                });
             });
         });
     ui.add_space(6.0);
