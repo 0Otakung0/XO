@@ -48,6 +48,8 @@ pub enum SourceValidationError {
     InsecureUrl,
     #[error("source URL must be an absolute HTTPS URL with a host")]
     InvalidUrl,
+    #[error("source ID and track ID are required")]
+    MissingMetadata,
     #[error("source provider and label cannot be empty")]
     MissingDescription,
 }
@@ -74,6 +76,10 @@ impl MediaSource {
     /// Validate source metadata before it enters the personal archive.
     /// Only HTTPS references are accepted; XO does not fetch or mirror media.
     pub fn validate(&self) -> Result<(), SourceValidationError> {
+        if self.id.trim().is_empty() || self.track_id.trim().is_empty() {
+            return Err(SourceValidationError::MissingMetadata);
+        }
+
         if self.label.trim().is_empty() || self.provider.trim().is_empty() {
             return Err(SourceValidationError::MissingDescription);
         }
@@ -132,6 +138,16 @@ mod tests {
         assert_eq!(
             source("https://").validate(),
             Err(SourceValidationError::InvalidUrl)
+        );
+    }
+
+    #[test]
+    fn rejects_source_without_track_reference() {
+        let mut item = source("https://example.com");
+        item.track_id.clear();
+        assert_eq!(
+            item.validate(),
+            Err(SourceValidationError::MissingMetadata)
         );
     }
 
