@@ -15,7 +15,7 @@ Android-only windowing and logging dependencies are target-scoped so the regular
 
 ## Build requirements
 
-A real APK build requires the Android SDK, Android NDK, and the Rust `aarch64-linux-android` target. The project has not yet produced or device-tested an APK.
+A real APK build requires the Android SDK, Android NDK, and the Rust `aarch64-linux-android` target. An ARM64 APK artifact was successfully generated from commit `43fff52` in [GitHub Actions run 50637039131](https://github.com/0Otakung0/XO/actions/runs/50637039131). Later library edit/delete changes still need a fresh build. No physical-device installation test has been performed.
 
 The app manifest metadata is configured for a NativeActivity entry point and the `xo_android` shared library. The repository's Android Actions workflow installs the SDK/NDK, installs `cargo-apk`, and runs:
 
