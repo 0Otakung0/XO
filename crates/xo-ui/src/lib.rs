@@ -182,7 +182,6 @@ fn render_listen_now(ui: &mut egui::Ui, state: &UiState, theme: &Theme) {
         }
     }
 
-
     artist::render_artist_collection(ui, theme);
 }
 
