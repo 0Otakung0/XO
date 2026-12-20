@@ -9,15 +9,20 @@ A personal, Android-first music archive for organizing The Weeknd-related music 
 - Source metadata keeps attribution and original links; XO does not bypass access controls or retrieve unauthorized files.
 
 ## Workspace
-- crates/xo-core — domain models and source-policy validation.
-- crates/xo-data — SQLite persistence boundary.
-- crates/xo-ui — reusable egui presentation components.
-- apps/xo-android — Android host and packaging (next milestone).
+- `crates/xo-core` — domain models and source-policy validation.
+- `crates/xo-data` — SQLite persistence boundary with track/source writes and cascade deletion.
+- `crates/xo-ui` — reusable egui presentation components and theme tokens.
+- `apps/xo-android` — ARM64 Android NativeActivity host using eframe.
 
 ## Development
-Install stable Rust, then run cargo test --workspace and cargo fmt --all -- --check.
+Install stable Rust, then run:
 
-See docs/ARCHITECTURE.md for module boundaries and UI principles.
+```sh
+cargo fmt --all -- --check
+cargo test --workspace
+```
+
+See `docs/ARCHITECTURE.md` for module boundaries and UI principles.
 
 ## Status
-Initial Rust foundation. Android packaging, playback, artwork management, and full library workflows are planned next.
+The shared Rust workspace and Android host entry point are implemented. Linux CI validates formatting and workspace tests. Android SDK/NDK packaging, APK creation, device testing, media playback, artwork management, and full library workflows remain future milestones.
