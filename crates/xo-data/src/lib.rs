@@ -189,7 +189,11 @@ mod tests {
     fn saves_source_for_existing_track() {
         let connection = open_in_memory().unwrap();
         save_track(&connection, &sample_track()).unwrap();
-        save_source(&connection, &sample_source("https://youtube.com/watch?v=example")).unwrap();
+        save_source(
+            &connection,
+            &sample_source("https://youtube.com/watch?v=example"),
+        )
+        .unwrap();
         let count: i64 = connection
             .query_row("SELECT COUNT(*) FROM sources", [], |row| row.get(0))
             .unwrap();
@@ -210,7 +214,11 @@ mod tests {
     fn deleting_track_cascades_to_sources() {
         let connection = open_in_memory().unwrap();
         save_track(&connection, &sample_track()).unwrap();
-        save_source(&connection, &sample_source("https://youtube.com/watch?v=example")).unwrap();
+        save_source(
+            &connection,
+            &sample_source("https://youtube.com/watch?v=example"),
+        )
+        .unwrap();
         delete_track(&connection, "track-1").unwrap();
         let count: i64 = connection
             .query_row("SELECT COUNT(*) FROM sources", [], |row| row.get(0))
