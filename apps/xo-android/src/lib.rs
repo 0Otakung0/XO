@@ -163,6 +163,7 @@ mod android {
                         self.ui_state.editing_track_id = None;
                         self.ui_state.new_track_title.clear();
                         self.ui_state.new_track_artist.clear();
+                        self.ui_state.new_track_release_title.clear();
                         self.ui_state.new_track_artwork_uri.clear();
                         self.ui_state.new_track_release_kind = Default::default();
                     }
@@ -194,6 +195,7 @@ mod android {
                 Some(Ok(())) => {
                     self.ui_state.new_track_title.clear();
                     self.ui_state.new_track_artist.clear();
+                    self.ui_state.new_track_release_title.clear();
                     self.ui_state.new_track_artwork_uri.clear();
                     self.ui_state.new_track_release_kind = Default::default();
                     self.ui_state.editing_track_id = None;
