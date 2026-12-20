@@ -25,7 +25,7 @@ The app manifest metadata is configured for a NativeActivity entry point and the
 cargo apk build --release --package xo-android --target aarch64-linux-android --lib
 ```
 
-The workflow uses the optimized workspace release profile and uploads a non-debuggable APK as a build artifact when packaging succeeds.
+The workflow uses the optimized workspace release profile and uploads a non-debuggable APK as a build artifact when packaging succeeds. CI signs test artifacts with a temporary key that is not stored in the repository. Because that key changes between runs, a later APK cannot update an earlier installation in place; uninstall the previous test build before installing a new one. A persistent signing key should only be introduced through a private secret when update-in-place installs are needed.
 
 ## Boundaries
 
