@@ -281,7 +281,9 @@ fn render_library(ui: &mut egui::Ui, state: &mut UiState, theme: &Theme) {
             .inner_margin(Margin::same(14))
             .show(ui, |ui| {
                 ui.label(RichText::new(format!("Delete {}?", track.title)).strong());
-                ui.label("This removes the track and its saved source references from this device.");
+                ui.label(
+                    "This removes the track and its saved source references from this device.",
+                );
                 ui.horizontal(|ui| {
                     if ui.button("Keep track").clicked() {
                         state.delete_confirmation = None;
