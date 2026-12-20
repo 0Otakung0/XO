@@ -8,6 +8,8 @@ on:
       - "Cargo.toml"
       - "Cargo.lock"
       - "apps/xo-android/**"
+      - "crates/xo-core/**"
+      - "crates/xo-data/**"
       - "crates/xo-ui/**"
       - ".github/workflows/android.yml"
 
@@ -31,7 +33,9 @@ jobs:
           echo "ANDROID_NDK_ROOT=$ANDROID_HOME/ndk/27.2.12479018" >> "$GITHUB_ENV"
 
       - name: Install Rust Android target
-        run: rustup target add aarch64-linux-android
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-linux-android
 
       - name: Install APK packager
         run: cargo install cargo-apk --version 0.10.0 --locked
