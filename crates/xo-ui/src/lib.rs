@@ -44,6 +44,7 @@ pub struct UiState {
     pub selected_tab: LibraryTab,
     pub search_query: String,
     pub tracks: Vec<Track>,
+    pub recent_tracks: Vec<Track>,
     pub new_track_title: String,
     pub new_track_artist: String,
     pub pending_track: Option<Track>,
@@ -160,7 +161,7 @@ fn render_listen_now(ui: &mut egui::Ui, state: &UiState, theme: &Theme) {
             theme,
         );
     } else {
-        for track in state.tracks.iter().rev().take(3) {
+        for track in state.recent_tracks.iter().take(3) {
             track_row(ui, track, theme);
         }
     }
@@ -435,6 +436,7 @@ mod tests {
     fn empty_archive_starts_without_pending_track() {
         let state = UiState::default();
         assert!(state.tracks.is_empty());
+        assert!(state.recent_tracks.is_empty());
         assert!(state.pending_track.is_none());
         assert!(state.pending_delete_track_id.is_none());
         assert!(state.delete_confirmation.is_none());
