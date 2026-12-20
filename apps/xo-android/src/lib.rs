@@ -48,9 +48,6 @@ mod tests {
     #[test]
     fn app_starts_with_default_ui_state() {
         let app = XoApp::default();
-        assert_eq!(
-            app.ui_state.selected_tab,
-            xo_ui::LibraryTab::ListenNow
-        );
+        assert_eq!(app.ui_state.selected_tab, xo_ui::LibraryTab::ListenNow);
     }
 }
