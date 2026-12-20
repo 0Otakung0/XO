@@ -191,10 +191,7 @@ pub fn list_tracks(connection: &Connection) -> Result<Vec<Track>, StorageError> 
 }
 
 /// Return the most recently inserted tracks, newest first.
-pub fn list_recent_tracks(
-    connection: &Connection,
-    limit: u32,
-) -> Result<Vec<Track>, StorageError> {
+pub fn list_recent_tracks(connection: &Connection, limit: u32) -> Result<Vec<Track>, StorageError> {
     let mut statement = connection.prepare(
         "SELECT id, title, artist, release_kind, artwork_uri
          FROM tracks ORDER BY rowid DESC LIMIT ?1",
