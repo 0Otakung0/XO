@@ -1,0 +1,10 @@
+/target
+/dist
+/build
+.idea
+.vscode
+*.apk
+*.aab
+*.keystore
+local.properties
+.DS_Store
