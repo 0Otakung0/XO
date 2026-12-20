@@ -274,20 +274,18 @@ fn render_library(ui: &mut egui::Ui, state: &mut UiState, theme: &Theme) {
     } else {
         egui::ScrollArea::vertical().show(ui, |ui| {
             for track in state.tracks.clone() {
-                ui.horizontal(|ui| {
-                    if ui.small_button("Edit").clicked() {
-                        state.editing_track_id = Some(track.id.clone());
-                        state.new_track_title = track.title.clone();
-                        state.new_track_artist = track.artist.clone();
-                        state.new_track_release_kind = track.release_kind;
-                        state.new_track_artwork_uri = track.artwork_uri.clone().unwrap_or_default();
-                        state.status_message = None;
-                    }
-                    if ui.small_button("Delete").clicked() {
-                        state.delete_confirmation = Some(track.clone());
-                    }
-                });
-                track_row(ui, &track, theme);
+                let (edit_clicked, delete_clicked) = track_row_with_actions(ui, &track, theme);
+                if edit_clicked {
+                    state.editing_track_id = Some(track.id.clone());
+                    state.new_track_title = track.title.clone();
+                    state.new_track_artist = track.artist.clone();
+                    state.new_track_release_kind = track.release_kind;
+                    state.new_track_artwork_uri = track.artwork_uri.clone().unwrap_or_default();
+                    state.status_message = None;
+                }
+                if delete_clicked {
+                    state.delete_confirmation = Some(track);
+                }
             }
         });
     }
@@ -439,6 +437,56 @@ fn track_row(ui: &mut egui::Ui, track: &Track, theme: &Theme) {
             });
         });
     ui.add_space(6.0);
+}
+
+fn track_row_with_actions(
+    ui: &mut egui::Ui,
+    track: &Track,
+    theme: &Theme,
+) -> (bool, bool) {
+    let mut edit_clicked = false;
+    let mut delete_clicked = false;
+    Frame::new()
+        .fill(theme.surface)
+        .corner_radius(egui::CornerRadius::same(12))
+        .inner_margin(Margin::same(12))
+        .show(ui, |ui| {
+            ui.horizontal(|ui| {
+                Frame::new()
+                    .fill(theme.border)
+                    .corner_radius(egui::CornerRadius::same(8))
+                    .inner_margin(Margin::same(9))
+                    .show(ui, |ui| {
+                        ui.label(RichText::new("♪").size(18.0).color(theme.accent));
+                    });
+                ui.vertical(|ui| {
+                    ui.label(
+                        RichText::new(&track.title)
+                            .strong()
+                            .color(theme.primary_text),
+                    );
+                    ui.label(
+                        RichText::new(&track.artist)
+                            .size(11.0)
+                            .color(theme.secondary_text),
+                    );
+                    ui.label(
+                        RichText::new(release_kind_label(track.release_kind))
+                            .size(10.0)
+                            .color(theme.secondary_text),
+                    );
+                });
+                ui.with_layout(
+                    egui::Layout::right_to_left(egui::Align::Center),
+                    |ui| {
+                        delete_clicked = ui.small_button("Delete").clicked();
+                        edit_clicked = ui.small_button("Edit").clicked();
+                    },
+                );
+            });
+        });
+    ui.add_space(6.0);
+    (edit_clicked, delete_clicked)
 }
 
 fn tab_button(
