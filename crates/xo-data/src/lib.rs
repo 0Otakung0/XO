@@ -5,6 +5,9 @@ use std::{path::Path, time::Duration};
 use thiserror::Error;
 use xo_core::{MediaSource, ReleaseKind, SourceLicense, SourceValidationError, Track};
 
+/// An open connection to the user's local XO archive.
+pub type Database = Connection;
+
 const SCHEMA: &str = r#"
 PRAGMA foreign_keys = ON;
 
