@@ -1,6 +1,8 @@
 //! Reusable, themeable XO interface components.
 
-use egui::{Color32, Context, Frame, Margin, RichText, Stroke};
+use egui::{Color32, Context, Frame, Margin, RichText, Stroke, TextEdit};
+use std::time::{SystemTime, UNIX_EPOCH};
+use xo_core::{ReleaseKind, Track};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Theme {
@@ -41,6 +43,11 @@ pub enum LibraryTab {
 pub struct UiState {
     pub selected_tab: LibraryTab,
     pub search_query: String,
+    pub tracks: Vec<Track>,
+    pub new_track_title: String,
+    pub new_track_artist: String,
+    pub pending_track: Option<Track>,
+    pub status_message: Option<String>,
 }
 
 pub fn render(ctx: &Context, state: &mut UiState) {
@@ -68,53 +75,7 @@ pub fn render_with_theme(ctx: &Context, state: &mut UiState, theme: &Theme) {
                 });
             });
 
-            ui.add_space(28.0);
-            ui.label(
-                RichText::new("Listen Now")
-                    .size(32.0)
-                    .strong()
-                    .color(theme.primary_text),
-            );
-            ui.label(
-                RichText::new("Your music universe, in one place.")
-                    .size(13.0)
-                    .color(theme.secondary_text),
-            );
-            ui.add_space(22.0);
-
-            Frame::new()
-                .fill(theme.surface)
-                .stroke(Stroke::new(1.0_f32, theme.border))
-                .corner_radius(egui::CornerRadius::same(18))
-                .inner_margin(Margin::same(18))
-                .show(ui, |ui| {
-                    ui.set_min_height(150.0);
-                    ui.vertical_centered(|ui| {
-                        ui.add_space(22.0);
-                        ui.label(RichText::new("XO").size(38.0).strong().color(theme.accent));
-                        ui.label(
-                            RichText::new("THE WEEKND COLLECTION")
-                                .size(10.0)
-                                .strong()
-                                .color(theme.secondary_text),
-                        );
-                        ui.add_space(8.0);
-                        ui.label(
-                            RichText::new("Build your personal archive")
-                                .size(14.0)
-                                .color(theme.primary_text),
-                        );
-                    });
-                });
-
             ui.add_space(24.0);
-            ui.label(
-                RichText::new("Browse")
-                    .size(20.0)
-                    .strong()
-                    .color(theme.primary_text),
-            );
-            ui.add_space(8.0);
             ui.horizontal_wrapped(|ui| {
                 tab_button(
                     ui,
@@ -138,12 +99,216 @@ pub fn render_with_theme(ctx: &Context, state: &mut UiState, theme: &Theme) {
                     theme,
                 );
             });
+            ui.add_space(20.0);
 
-            if state.selected_tab == LibraryTab::Search {
-                ui.add_space(14.0);
-                ui.text_edit_singleline(&mut state.search_query);
+            match state.selected_tab {
+                LibraryTab::ListenNow => render_listen_now(ui, state, theme),
+                LibraryTab::Library => render_library(ui, state, theme),
+                LibraryTab::Search => render_search(ui, state, theme),
             }
         });
+}
+
+fn render_listen_now(ui: &mut egui::Ui, state: &UiState, theme: &Theme) {
+    page_heading(ui, "Listen Now", "Your music universe, in one place.", theme);
+    ui.add_space(20.0);
+
+    Frame::new()
+        .fill(theme.surface)
+        .stroke(Stroke::new(1.0, theme.border))
+        .corner_radius(egui::CornerRadius::same(18))
+        .inner_margin(Margin::same(18))
+        .show(ui, |ui| {
+            ui.set_min_height(150.0);
+            ui.vertical_centered(|ui| {
+                ui.add_space(22.0);
+                ui.label(RichText::new("XO").size(38.0).strong().color(theme.accent));
+                ui.label(
+                    RichText::new("THE WEEKND COLLECTION")
+                        .size(10.0)
+                        .strong()
+                        .color(theme.secondary_text),
+                );
+                ui.add_space(8.0);
+                ui.label(
+                    RichText::new("Build your personal archive")
+                        .size(14.0)
+                        .color(theme.primary_text),
+                );
+                ui.label(
+                    RichText::new(format!("{} tracks in your library", state.tracks.len()))
+                        .size(11.0)
+                        .color(theme.secondary_text),
+                );
+            });
+        });
+
+    ui.add_space(24.0);
+    section_heading(ui, "Recently Added", theme);
+    if state.tracks.is_empty() {
+        empty_state(ui, "Your collection will appear here once you add music.", theme);
+    } else {
+        for track in state.tracks.iter().rev().take(3) {
+            track_row(ui, track, theme);
+        }
+    }
+}
+
+fn render_library(ui: &mut egui::Ui, state: &mut UiState, theme: &Theme) {
+    page_heading(ui, "Library", "Your personal collection.", theme);
+    ui.add_space(18.0);
+
+    Frame::new()
+        .fill(theme.surface)
+        .stroke(Stroke::new(1.0, theme.border))
+        .corner_radius(egui::CornerRadius::same(16))
+        .inner_margin(Margin::same(14))
+        .show(ui, |ui| {
+            ui.label(RichText::new("Add a track").strong().color(theme.primary_text));
+            ui.add_space(8.0);
+            ui.add(
+                TextEdit::singleline(&mut state.new_track_title)
+                    .hint_text("Track title")
+                    .desired_width(f32::INFINITY),
+            );
+            ui.add_space(6.0);
+            ui.add(
+                TextEdit::singleline(&mut state.new_track_artist)
+                    .hint_text("Artist")
+                    .desired_width(f32::INFINITY),
+            );
+            ui.add_space(8.0);
+            if ui.button("Add to Library").clicked() {
+                let title = state.new_track_title.trim();
+                let artist = state.new_track_artist.trim();
+                if title.is_empty() || artist.is_empty() {
+                    state.status_message = Some("Enter both a title and an artist.".into());
+                } else {
+                    let timestamp = SystemTime::now()
+                        .duration_since(UNIX_EPOCH)
+                        .unwrap_or_default()
+                        .as_nanos();
+                    state.pending_track = Some(Track {
+                        id: format!("local-{timestamp}"),
+                        title: title.to_owned(),
+                        artist: artist.to_owned(),
+                        release_kind: ReleaseKind::Official,
+                        artwork_uri: None,
+                    });
+                }
+            }
+            if let Some(message) = &state.status_message {
+                ui.add_space(6.0);
+                ui.label(RichText::new(message).size(11.0).color(theme.accent));
+            }
+        });
+
+    ui.add_space(18.0);
+    section_heading(ui, &format!("All Tracks · {}", state.tracks.len()), theme);
+    if state.tracks.is_empty() {
+        empty_state(ui, "Your library is empty. Add your first track above.", theme);
+    } else {
+        egui::ScrollArea::vertical().show(ui, |ui| {
+            for track in &state.tracks {
+                track_row(ui, track, theme);
+            }
+        });
+    }
+}
+
+fn render_search(ui: &mut egui::Ui, state: &mut UiState, theme: &Theme) {
+    page_heading(ui, "Search", "Find tracks in your archive.", theme);
+    ui.add_space(14.0);
+    ui.add(
+        TextEdit::singleline(&mut state.search_query)
+            .hint_text("Search titles or artists")
+            .desired_width(f32::INFINITY),
+    );
+    ui.add_space(12.0);
+
+    let query = state.search_query.trim().to_lowercase();
+    let matches: Vec<&Track> = state
+        .tracks
+        .iter()
+        .filter(|track| {
+            query.is_empty()
+                || track.title.to_lowercase().contains(&query)
+                || track.artist.to_lowercase().contains(&query)
+        })
+        .collect();
+
+    if matches.is_empty() {
+        empty_state(ui, "No matching tracks found.", theme);
+    } else {
+        for track in matches {
+            track_row(ui, track, theme);
+        }
+    }
+}
+
+fn page_heading(ui: &mut egui::Ui, title: &str, subtitle: &str, theme: &Theme) {
+    ui.label(
+        RichText::new(title)
+            .size(32.0)
+            .strong()
+            .color(theme.primary_text),
+    );
+    ui.label(
+        RichText::new(subtitle)
+            .size(13.0)
+            .color(theme.secondary_text),
+    );
+}
+
+fn section_heading(ui: &mut egui::Ui, title: &str, theme: &Theme) {
+    ui.label(RichText::new(title).size(19.0).strong().color(theme.primary_text));
+    ui.add_space(8.0);
+}
+
+fn empty_state(ui: &mut egui::Ui, message: &str, theme: &Theme) {
+    Frame::new()
+        .fill(theme.surface)
+        .stroke(Stroke::new(1.0, theme.border))
+        .corner_radius(egui::CornerRadius::same(14))
+        .inner_margin(Margin::same(18))
+        .show(ui, |ui| {
+            ui.label(
+                RichText::new(message)
+                    .size(12.0)
+                    .color(theme.secondary_text),
+            );
+        });
+}
+
+fn track_row(ui: &mut egui::Ui, track: &Track, theme: &Theme) {
+    Frame::new()
+        .fill(theme.surface)
+        .corner_radius(egui::CornerRadius::same(12))
+        .inner_margin(Margin::same(12))
+        .show(ui, |ui| {
+            ui.horizontal(|ui| {
+                Frame::new()
+                    .fill(theme.border)
+                    .corner_radius(egui::CornerRadius::same(8))
+                    .inner_margin(Margin::same(9))
+                    .show(ui, |ui| {
+                        ui.label(RichText::new("♪").size(18.0).color(theme.accent));
+                    });
+                ui.vertical(|ui| {
+                    ui.label(
+                        RichText::new(&track.title)
+                            .strong()
+                            .color(theme.primary_text),
+                    );
+                    ui.label(
+                        RichText::new(&track.artist)
+                            .size(11.0)
+                            .color(theme.secondary_text),
+                    );
+                });
+            });
+        });
+    ui.add_space(6.0);
 }
 
 fn tab_button(
@@ -181,5 +346,12 @@ mod tests {
         let mut custom = Theme::default();
         custom.accent = Color32::from_rgb(90, 120, 240);
         assert_ne!(custom.accent, Theme::APPLE_DARK.accent);
+    }
+
+    #[test]
+    fn empty_archive_starts_without_pending_track() {
+        let state = UiState::default();
+        assert!(state.tracks.is_empty());
+        assert!(state.pending_track.is_none());
     }
 }
