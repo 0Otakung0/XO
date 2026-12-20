@@ -136,7 +136,7 @@ fn render_listen_now(ui: &mut egui::Ui, state: &UiState, theme: &Theme) {
 
     Frame::new()
         .fill(theme.surface)
-        .stroke(Stroke::new(1.0, theme.border))
+        .stroke(Stroke::new(1.0_f32, theme.border))
         .corner_radius(egui::CornerRadius::same(18))
         .inner_margin(Margin::same(18))
         .show(ui, |ui| {
@@ -185,7 +185,7 @@ fn render_library(ui: &mut egui::Ui, state: &mut UiState, theme: &Theme) {
 
     Frame::new()
         .fill(theme.surface)
-        .stroke(Stroke::new(1.0, theme.border))
+        .stroke(Stroke::new(1.0_f32, theme.border))
         .corner_radius(egui::CornerRadius::same(16))
         .inner_margin(Margin::same(14))
         .show(ui, |ui| {
@@ -309,7 +309,7 @@ fn render_library(ui: &mut egui::Ui, state: &mut UiState, theme: &Theme) {
         ui.add_space(12.0);
         Frame::new()
             .fill(theme.surface)
-            .stroke(Stroke::new(1.0, theme.border))
+            .stroke(Stroke::new(1.0_f32, theme.border))
             .corner_radius(egui::CornerRadius::same(12))
             .inner_margin(Margin::same(14))
             .show(ui, |ui| {
@@ -411,7 +411,7 @@ fn section_heading(ui: &mut egui::Ui, title: &str, theme: &Theme) {
 fn empty_state(ui: &mut egui::Ui, message: &str, theme: &Theme) {
     Frame::new()
         .fill(theme.surface)
-        .stroke(Stroke::new(1.0, theme.border))
+        .stroke(Stroke::new(1.0_f32, theme.border))
         .corner_radius(egui::CornerRadius::same(14))
         .inner_margin(Margin::same(18))
         .show(ui, |ui| {
@@ -510,7 +510,7 @@ fn render_source_manager(ui: &mut egui::Ui, state: &mut UiState, track_id: &str,
     ui.add_space(16.0);
     Frame::new()
         .fill(theme.surface)
-        .stroke(Stroke::new(1.0, theme.border))
+        .stroke(Stroke::new(1.0_f32, theme.border))
         .corner_radius(egui::CornerRadius::same(14))
         .inner_margin(Margin::same(14))
         .show(ui, |ui| {
