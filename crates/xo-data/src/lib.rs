@@ -438,7 +438,7 @@ mod tests {
         let connection = open_in_memory().expect("in-memory database should open");
         let count: i64 = connection
             .query_row(
-                "SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' AND name IN ('tracks', 'sources')",
+                "SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' AND name IN ('tracks', 'sources', 'external_cache')",
                 [],
                 |row| row.get(0),
             )
