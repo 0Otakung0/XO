@@ -285,12 +285,22 @@ fn render_library(ui: &mut egui::Ui, state: &mut UiState, theme: &Theme) {
     ui.add_space(18.0);
     let mut release_groups: BTreeMap<(String, String), Vec<Track>> = BTreeMap::new();
     for track in state.tracks.iter().cloned() {
-        let release = track.release_title.clone().unwrap_or_else(|| "Singles".to_owned());
-        release_groups.entry((track.artist.clone(), release)).or_default().push(track);
+        let release = track
+            .release_title
+            .clone()
+            .unwrap_or_else(|| "Singles".to_owned());
+        release_groups
+            .entry((track.artist.clone(), release))
+            .or_default()
+            .push(track);
     }
     section_heading(ui, "Albums & Releases", theme);
     if release_groups.is_empty() {
-        empty_state(ui, "Add an album or release title to group tracks here.", theme);
+        empty_state(
+            ui,
+            "Add an album or release title to group tracks here.",
+            theme,
+        );
     } else {
         for ((artist, release), tracks) in &release_groups {
             section_heading(ui, &format!("{release} · {artist}"), theme);

@@ -182,7 +182,14 @@ fn parse_release_kind(value: String) -> Result<ReleaseKind, StorageError> {
 
 fn row_to_track(
     row: &rusqlite::Row<'_>,
-) -> SqliteResult<(String, String, String, String, Option<String>, Option<String>)> {
+) -> SqliteResult<(
+    String,
+    String,
+    String,
+    String,
+    Option<String>,
+    Option<String>,
+)> {
     Ok((
         row.get(0)?,
         row.get(1)?,
@@ -372,14 +379,16 @@ mod tests {
             .pragma_query_value(None, "user_version", |row| row.get(0))
             .unwrap();
         assert_eq!(version, SCHEMA_VERSION);
-        let column_count: i64 = connection.query_row(
-            "SELECT COUNT(*) FROM pragma_table_info('tracks') WHERE name = 'release_title'",
-            [], |row| row.get(0)
-        ).unwrap();
+        let column_count: i64 = connection
+            .query_row(
+                "SELECT COUNT(*) FROM pragma_table_info('tracks') WHERE name = 'release_title'",
+                [],
+                |row| row.get(0),
+            )
+            .unwrap();
         assert_eq!(column_count, 1);
         assert!(verify_integrity(&connection).unwrap());
     }
-
 
     #[test]
     fn migrates_version_one_database_and_preserves_existing_tracks() {
@@ -399,7 +408,9 @@ mod tests {
         let track = get_track(&connection, "legacy-1").unwrap().unwrap();
         assert_eq!(track.title, "Legacy Song");
         assert_eq!(track.release_title, None);
-        let version: i32 = connection.pragma_query_value(None, "user_version", |row| row.get(0)).unwrap();
+        let version: i32 = connection
+            .pragma_query_value(None, "user_version", |row| row.get(0))
+            .unwrap();
         assert_eq!(version, 2);
     }
 
@@ -439,14 +450,16 @@ mod tests {
         assert_eq!(get_track(&connection, "missing").unwrap(), None);
     }
 
-
     #[test]
     fn release_title_round_trips_with_track_metadata() {
         let connection = open_in_memory().unwrap();
         let mut track = sample_track();
         track.release_title = Some("After Hours".into());
         save_track(&connection, &track).unwrap();
-        assert_eq!(get_track(&connection, "track-1").unwrap(), Some(track.clone()));
+        assert_eq!(
+            get_track(&connection, "track-1").unwrap(),
+            Some(track.clone())
+        );
         assert_eq!(list_tracks(&connection).unwrap(), vec![track]);
     }
 
