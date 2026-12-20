@@ -140,8 +140,16 @@ fn parse_release_kind(value: String) -> Result<ReleaseKind, StorageError> {
     }
 }
 
-fn row_to_track(row: &rusqlite::Row<'_>) -> SqliteResult<(String, String, String, String, Option<String>)> {
-    Ok((row.get(0)?, row.get(1)?, row.get(2)?, row.get(3)?, row.get(4)?))
+fn row_to_track(
+    row: &rusqlite::Row<'_>,
+) -> SqliteResult<(String, String, String, String, Option<String>)> {
+    Ok((
+        row.get(0)?,
+        row.get(1)?,
+        row.get(2)?,
+        row.get(3)?,
+        row.get(4)?,
+    ))
 }
 
 fn tuple_to_track(
@@ -171,16 +179,14 @@ pub fn list_tracks(connection: &Connection) -> Result<Vec<Track>, StorageError> 
 
 /// Find a track by its stable identifier.
 pub fn get_track(connection: &Connection, track_id: &str) -> Result<Option<Track>, StorageError> {
-    let mut statement = connection.prepare(
-        "SELECT id, title, artist, release_kind, artwork_uri FROM tracks WHERE id = ?1",
-    )?;
+    let mut statement = connection
+        .prepare("SELECT id, title, artist, release_kind, artwork_uri FROM tracks WHERE id = ?1")?;
     let mut rows = statement.query([track_id])?;
     match rows.next()? {
         Some(row) => Ok(Some(tuple_to_track(row_to_track(row)?)?)),
         None => Ok(None),
     }
 }
-
 
 /// Search track titles and artists. Wildcards in user input are treated literally.
 pub fn search_tracks(
@@ -321,7 +327,10 @@ mod tests {
         let tracks = list_tracks(&connection).unwrap();
         assert_eq!(tracks.len(), 2);
         assert_eq!(tracks[0].title, "After Hours");
-        assert_eq!(get_track(&connection, "track-1").unwrap(), Some(sample_track()));
+        assert_eq!(
+            get_track(&connection, "track-1").unwrap(),
+            Some(sample_track())
+        );
         assert_eq!(get_track(&connection, "missing").unwrap(), None);
     }
 
@@ -336,7 +345,10 @@ mod tests {
         save_track(&connection, &other).unwrap();
 
         assert_eq!(search_tracks(&connection, "weeknd", 20).unwrap().len(), 1);
-        assert_eq!(search_tracks(&connection, "Star", 20).unwrap()[0].id, "track-2");
+        assert_eq!(
+            search_tracks(&connection, "Star", 20).unwrap()[0].id,
+            "track-2"
+        );
         assert!(search_tracks(&connection, "%", 20).unwrap().is_empty());
         assert_eq!(search_tracks(&connection, "", 0).unwrap().len(), 2);
     }
@@ -359,7 +371,10 @@ mod tests {
         track.title = "Blinding Lights (Remastered)".into();
         save_track(&connection, &track).unwrap();
         assert_eq!(count_tracks(&connection).unwrap(), 1);
-        assert_eq!(get_track(&connection, "track-1").unwrap().unwrap().title, track.title);
+        assert_eq!(
+            get_track(&connection, "track-1").unwrap().unwrap().title,
+            track.title
+        );
     }
 
     #[test]
