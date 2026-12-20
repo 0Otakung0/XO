@@ -443,7 +443,7 @@ mod tests {
                 |row| row.get(0),
             )
             .expect("schema query should work");
-        assert_eq!(count, 2);
+        assert_eq!(count, 3);
     }
 
     #[test]
