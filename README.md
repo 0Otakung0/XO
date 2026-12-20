@@ -10,8 +10,8 @@ A personal, Android-first music archive for organizing The Weeknd-related music 
 
 ## Workspace
 - `crates/xo-core` — domain models and source-policy validation.
-- `crates/xo-data` — SQLite persistence with track/source writes, catalogue listing, ID lookup, title/artist search, and cascade deletion.
-- `crates/xo-ui` — reusable egui presentation components and theme tokens.
+- `crates/xo-data` — SQLite persistence with track/source writes, catalogue listing, newest-first listing, ID lookup, title/artist search, and cascade deletion.
+- `crates/xo-ui` — reusable egui presentation components, dark theme tokens, library/search screens, and track add/edit/delete controls.
 - `apps/xo-android` — ARM64 Android NativeActivity host using eframe.
 
 ## Development
@@ -25,4 +25,4 @@ cargo test --workspace --exclude xo-android
 See `docs/ARCHITECTURE.md` for module boundaries and UI principles.
 
 ## Status
-The shared Rust workspace and Android host entry point are implemented. Linux CI validates formatting and portable Rust crate tests. A separate Android workflow is configured to build an ARM64 APK; APK creation and device testing remain unconfirmed until that workflow succeeds. Media playback, artwork management, and full library workflows remain future milestones.
+An ARM64 APK artifact was successfully built and uploaded for commit `43fff52` (workflow run 50637039131). Subsequent track edit/delete and recent-list changes are on `work/xo-foundation` and still need a fresh CI/build run. No device installation test has been performed. Audio playback, artwork import/cropping, album/release management, and backup/restore remain future milestones.
