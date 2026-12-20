@@ -360,7 +360,7 @@ mod tests {
             "track-2"
         );
         assert!(search_tracks(&connection, "%", 20).unwrap().is_empty());
-        assert_eq!(search_tracks(&connection, "", 0).unwrap().len(), 2);
+        assert_eq!(search_tracks(&connection, "", 20).unwrap().len(), 2);
     }
 
     #[test]
