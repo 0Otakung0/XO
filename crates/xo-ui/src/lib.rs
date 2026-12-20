@@ -47,6 +47,8 @@ pub struct UiState {
     pub recent_tracks: Vec<Track>,
     pub new_track_title: String,
     pub new_track_artist: String,
+    pub new_track_release_kind: ReleaseKind,
+    pub new_track_artwork_uri: String,
     pub pending_track: Option<Track>,
     pub editing_track_id: Option<String>,
     pub delete_confirmation: Option<Track>,
@@ -199,6 +201,20 @@ fn render_library(ui: &mut egui::Ui, state: &mut UiState, theme: &Theme) {
                     .hint_text("Artist")
                     .desired_width(f32::INFINITY),
             );
+            ui.add_space(6.0);
+            egui::ComboBox::from_label("Release type")
+                .selected_text(release_kind_label(state.new_track_release_kind))
+                .show_ui(ui, |ui| {
+                    for (kind, label) in release_kind_options() {
+                        ui.selectable_value(&mut state.new_track_release_kind, kind, label);
+                    }
+                });
+            ui.add_space(6.0);
+            ui.add(
+                TextEdit::singleline(&mut state.new_track_artwork_uri)
+                    .hint_text("Artwork URL (optional)")
+                    .desired_width(f32::INFINITY),
+            );
             ui.add_space(8.0);
             ui.horizontal(|ui| {
                 let action_label = if state.editing_track_id.is_some() {
@@ -220,15 +236,15 @@ fn render_library(ui: &mut egui::Ui, state: &mut UiState, theme: &Theme) {
                             .editing_track_id
                             .clone()
                             .unwrap_or_else(|| format!("local-{timestamp}"));
-                        let existing = state.tracks.iter().find(|track| track.id == id);
                         state.pending_track = Some(Track {
                             id,
                             title: title.to_owned(),
                             artist: artist.to_owned(),
-                            release_kind: existing
-                                .map(|track| track.release_kind)
-                                .unwrap_or(ReleaseKind::Official),
-                            artwork_uri: existing.and_then(|track| track.artwork_uri.clone()),
+                            release_kind: state.new_track_release_kind,
+                            artwork_uri: {
+                                let uri = state.new_track_artwork_uri.trim();
+                                (!uri.is_empty()).then(|| uri.to_owned())
+                            },
                         });
                     }
                 }
@@ -236,6 +252,8 @@ fn render_library(ui: &mut egui::Ui, state: &mut UiState, theme: &Theme) {
                     state.editing_track_id = None;
                     state.new_track_title.clear();
                     state.new_track_artist.clear();
+                    state.new_track_release_kind = ReleaseKind::Official;
+                    state.new_track_artwork_uri.clear();
                     state.status_message = None;
                 }
             });
@@ -261,6 +279,8 @@ fn render_library(ui: &mut egui::Ui, state: &mut UiState, theme: &Theme) {
                         state.editing_track_id = Some(track.id.clone());
                         state.new_track_title = track.title.clone();
                         state.new_track_artist = track.artist.clone();
+                        state.new_track_release_kind = track.release_kind;
+                        state.new_track_artwork_uri = track.artwork_uri.clone().unwrap_or_default();
                         state.status_message = None;
                     }
                     if ui.small_button("Delete").clicked() {
@@ -325,6 +345,30 @@ fn render_search(ui: &mut egui::Ui, state: &mut UiState, theme: &Theme) {
             track_row(ui, track, theme);
         }
     }
+}
+
+fn release_kind_label(kind: ReleaseKind) -> &'static str {
+    match kind {
+        ReleaseKind::Official => "Official release",
+        ReleaseKind::ArtistAuthorizedDemo => "Artist-authorized demo",
+        ReleaseKind::LivePerformance => "Live performance",
+        ReleaseKind::Remix => "Remix",
+        ReleaseKind::Interview => "Interview",
+        ReleaseKind::Preview => "Preview",
+        ReleaseKind::OtherAuthorized => "Other authorized media",
+    }
+}
+
+fn release_kind_options() -> [(ReleaseKind, &'static str); 7] {
+    [
+        (ReleaseKind::Official, "Official release"),
+        (ReleaseKind::ArtistAuthorizedDemo, "Artist-authorized demo"),
+        (ReleaseKind::LivePerformance, "Live performance"),
+        (ReleaseKind::Remix, "Remix"),
+        (ReleaseKind::Interview, "Interview"),
+        (ReleaseKind::Preview, "Preview"),
+        (ReleaseKind::OtherAuthorized, "Other authorized media"),
+    ]
 }
 
 fn page_heading(ui: &mut egui::Ui, title: &str, subtitle: &str, theme: &Theme) {
