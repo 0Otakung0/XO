@@ -140,6 +140,11 @@ pub fn delete_track(connection: &Connection, track_id: &str) -> SqliteResult<usi
     connection.execute("DELETE FROM tracks WHERE id = ?1", [track_id])
 }
 
+/// Remove one saved source reference without affecting its parent track.
+pub fn delete_source(connection: &Connection, source_id: &str) -> SqliteResult<usize> {
+    connection.execute("DELETE FROM sources WHERE id = ?1", [source_id])
+}
+
 fn parse_release_kind(value: String) -> Result<ReleaseKind, StorageError> {
     match value.as_str() {
         "official" => Ok(ReleaseKind::Official),
@@ -453,6 +458,21 @@ mod tests {
             save_source(&connection, &sample_source("http://example.com/audio")),
             Err(StorageError::InvalidSource(_))
         ));
+    }
+
+    #[test]
+    fn deletes_one_source_without_deleting_its_track() {
+        let connection = open_in_memory().unwrap();
+        save_track(&connection, &sample_track()).unwrap();
+        save_source(
+            &connection,
+            &sample_source("https://youtube.com/watch?v=example"),
+        )
+        .unwrap();
+
+        assert_eq!(delete_source(&connection, "source-1").unwrap(), 1);
+        assert!(list_sources(&connection, "track-1").unwrap().is_empty());
+        assert_eq!(count_tracks(&connection).unwrap(), 1);
     }
 
     #[test]
