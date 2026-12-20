@@ -46,7 +46,7 @@ jobs:
         run: cargo install cargo-apk --version 0.10.0 --locked
 
       - name: Build XO ARM64 APK
-        run: cargo apk build --package xo-android --target aarch64-linux-android --lib
+        run: cargo apk build --release --package xo-android --target aarch64-linux-android --lib
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
