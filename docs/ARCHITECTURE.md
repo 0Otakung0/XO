@@ -42,5 +42,6 @@ Every source record carries a provider, URL, and rights basis. XO stores referen
 
 ## Build verification
 
-- Linux CI runs formatting and tests for portable crates. On code commit `d08a563a`, formatting passed and portable-crate tests passed (including ArtistGrid fixture tests and metadata-cache round trips) (workflow run `50642335550`). The Android host is excluded from Linux tests because its windowing dependency is platform-specific.
-- Android native compilation is a separate validation target. The ARM64 APK built successfully from code commit `d08a563a` and was uploaded as `XO-Android-ARM64` in workflow run `50642335552` (5,205,569 bytes). A successful package build does not mean the APK has been installed or tested on a physical device.
+- Linux CI runs formatting and portable-crate tests. On commit `566ab624`, formatting passed and all 36 tests passed (workflow run `50644857834`).
+- Android native compilation is a separate validation target. The ARM64 APK built successfully from commit `566ab624` and was uploaded as `XO-Android-ARM64` in workflow run `50644857867` (6,656,937 bytes; artifact ID `17373911623`).
+- A successful package build does not mean the APK has been installed or the live ArtistGrid request has been exercised on a physical device.
