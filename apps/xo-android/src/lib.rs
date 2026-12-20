@@ -12,10 +12,14 @@ mod android {
     use super::UiState;
     use eframe::egui;
     use std::path::PathBuf;
+    use std::sync::mpsc::{self, Receiver, TryRecvError};
+    use std::time::{Duration, SystemTime, UNIX_EPOCH};
+    use xo_artistgrid::ArtistGridSnapshot;
 
     struct AndroidXoApp {
         ui_state: UiState,
         database: Option<xo_data::Database>,
+        artistgrid_receiver: Option<Receiver<Result<ArtistGridSnapshot, String>>>,
     }
 
     impl AndroidXoApp {
@@ -38,9 +42,128 @@ mod android {
             let mut app = Self {
                 ui_state: UiState::default(),
                 database,
+                artistgrid_receiver: None,
             };
             app.refresh_tracks();
+            app.load_artistgrid_cache();
             app
+        }
+
+        fn load_artistgrid_cache(&mut self) {
+            let Some(database) = self.database.as_ref() else {
+                return;
+            };
+            match xo_data::load_external_cache(database, "artistgrid", "the-weeknd") {
+                Ok(Some(cached)) => match xo_artistgrid::decode_snapshot(&cached.payload) {
+                    Ok(snapshot) => {
+                        self.apply_artistgrid_snapshot(snapshot);
+                        self.ui_state.artistgrid_status =
+                            "Showing the last saved ArtistGrid snapshot (offline cache).".into();
+                    }
+                    Err(error) => {
+                        log::warn!("Could not decode cached ArtistGrid metadata: {error}");
+                    }
+                },
+                Ok(None) => {}
+                Err(error) => log::warn!("Could not read ArtistGrid cache: {error}"),
+            }
+        }
+
+        fn apply_artistgrid_snapshot(&mut self, snapshot: ArtistGridSnapshot) {
+            self.ui_state.artistgrid_tabs = snapshot
+                .tabs
+                .iter()
+                .map(|tab| xo_ui::ArtistGridTab {
+                    name: tab.name.clone(),
+                    slug: tab.slug.clone(),
+                })
+                .collect();
+            self.ui_state.artistgrid_selected_tab = snapshot.tab_slug;
+            self.ui_state.artistgrid_tracks = snapshot
+                .tracks
+                .iter()
+                .map(|track| xo_ui::ArtistGridTrack {
+                    title: track.title.clone(),
+                    era: track.era.clone(),
+                    track_type: track.track_type.clone(),
+                    length: track.length.clone(),
+                    available_length: track.available_length.clone(),
+                    quality: track.quality.clone(),
+                })
+                .collect();
+            self.ui_state.artistgrid_source_url = snapshot.tracker_url;
+            self.ui_state.artistgrid_last_updated = snapshot
+                .last_updated_unix
+                .map(|value| format!("Unix timestamp {value}"));
+            self.ui_state.artistgrid_status =
+                format!("Loaded {} metadata entries.", self.ui_state.artistgrid_tracks.len());
+        }
+
+        fn start_artistgrid_refresh(&mut self, ctx: &egui::Context) {
+            if self.artistgrid_receiver.is_some() {
+                self.ui_state.artistgrid_status = "ArtistGrid refresh is already running.".into();
+                return;
+            }
+            let selected_tab = self.ui_state.artistgrid_selected_tab.clone();
+            let (sender, receiver) = mpsc::channel();
+            self.artistgrid_receiver = Some(receiver);
+            self.ui_state.artistgrid_status = "Connecting to ArtistGrid…".into();
+            std::thread::spawn(move || {
+                let result = xo_artistgrid::fetch_weeknd_tracker(
+                    if selected_tab.is_empty() { None } else { Some(selected_tab.as_str()) },
+                )
+                .map_err(|error| error.to_string());
+                let _ = sender.send(result);
+            });
+            ctx.request_repaint_after(Duration::from_millis(250));
+        }
+
+        fn poll_artistgrid_refresh(&mut self, ctx: &egui::Context) {
+            let received = if let Some(receiver) = self.artistgrid_receiver.as_ref() {
+                match receiver.try_recv() {
+                    Ok(result) => Some(result),
+                    Err(TryRecvError::Empty) => {
+                        ctx.request_repaint_after(Duration::from_millis(250));
+                        None
+                    }
+                    Err(TryRecvError::Disconnected) => {
+                        Some(Err("ArtistGrid request ended unexpectedly.".into()))
+                    }
+                }
+            } else {
+                None
+            };
+
+            if let Some(result) = received {
+                self.artistgrid_receiver = None;
+                match result {
+                    Ok(snapshot) => {
+                        if let Ok(payload) = xo_artistgrid::encode_snapshot(&snapshot) {
+                            if let Some(database) = self.database.as_ref() {
+                                let fetched_at = SystemTime::now()
+                                    .duration_since(UNIX_EPOCH)
+                                    .unwrap_or_default()
+                                    .as_secs() as i64;
+                                if let Err(error) = xo_data::save_external_cache(
+                                    database,
+                                    "artistgrid",
+                                    "the-weeknd",
+                                    &payload,
+                                    fetched_at,
+                                ) {
+                                    log::warn!("Could not cache ArtistGrid metadata: {error}");
+                                }
+                            }
+                        }
+                        self.apply_artistgrid_snapshot(snapshot);
+                    }
+                    Err(error) => {
+                        log::warn!("ArtistGrid refresh failed: {error}");
+                        self.ui_state.artistgrid_status =
+                            format!("Could not refresh ArtistGrid: {error}");
+                    }
+                }
+            }
         }
 
         fn refresh_tracks(&mut self) {
@@ -217,6 +340,11 @@ mod android {
     impl eframe::App for AndroidXoApp {
         fn update(&mut self, ctx: &egui::Context, _frame: &mut eframe::Frame) {
             xo_ui::render(ctx, &mut self.ui_state);
+            if self.ui_state.artistgrid_refresh_requested {
+                self.ui_state.artistgrid_refresh_requested = false;
+                self.start_artistgrid_refresh(ctx);
+            }
+            self.poll_artistgrid_refresh(ctx);
             if let Some(track_id) = self.ui_state.pending_source_track_id.take() {
                 self.refresh_sources(&track_id);
             }
