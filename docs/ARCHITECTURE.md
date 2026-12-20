@@ -2,7 +2,7 @@
 
 ## Dependency direction
 
-`xo-ui` -> `xo-core` (view models only in later stages)
+`xo-ui` -> `xo-core` (track and release-kind domain types)
 `xo-data` -> `xo-core`
 The domain crate must not depend on UI, database, network, or platform code.
 
@@ -29,7 +29,8 @@ Every source record carries a provider, URL, and rights basis. XO stores referen
 
 - `xo-core` owns the track and source domain models and validates required metadata.
 - `xo-data` owns SQLite schema creation and persistence. It supports track upsert, stable catalogue listing, newest-first listing, ID lookup, title/artist search, source upsert, source listing, and cascading track deletion.
-- The UI supports adding and editing track title/artist metadata, with deletion requiring an explicit confirmation. The Android host persists those operations through `xo-data`.
+- The UI supports adding and editing track title, artist, release kind, and an optional artwork reference URI. The URI is stored as metadata only; artwork import and rendering are not implemented yet.
+- Track deletion requires an explicit confirmation. The Android host persists add, edit, and delete operations through `xo-data`.
 - The Library view remains alphabetical; the Listen Now recent section uses a separate newest-first query.
 - Search input is parameterized and SQL wildcard characters are escaped. Results are ordered consistently and capped to a bounded result count.
 - Source records are references only. The database layer does not download, cache, or mirror audio.
