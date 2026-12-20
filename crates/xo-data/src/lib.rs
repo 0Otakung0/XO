@@ -39,6 +39,8 @@ pub enum StorageError {
     InvalidTrack(#[from] xo_core::TrackValidationError),
     #[error("database contains an unknown release kind: {0}")]
     InvalidStoredReleaseKind(String),
+    #[error("database contains an unknown source license: {0}")]
+    InvalidStoredSourceLicense(String),
 }
 
 pub fn initialize(connection: &Connection) -> SqliteResult<()> {
@@ -179,6 +181,82 @@ pub fn get_track(connection: &Connection, track_id: &str) -> Result<Option<Track
     }
 }
 
+
+/// Search track titles and artists. Wildcards in user input are treated literally.
+pub fn search_tracks(
+    connection: &Connection,
+    query: &str,
+    limit: u32,
+) -> Result<Vec<Track>, StorageError> {
+    let escaped = query
+        .trim()
+        .replace('\\', "\\\\")
+        .replace('%', "\\%")
+        .replace('_', "\\_");
+    let pattern = format!("%{escaped}%");
+    let mut statement = connection.prepare(
+        "SELECT id, title, artist, release_kind, artwork_uri
+         FROM tracks
+         WHERE title LIKE ?1 ESCAPE '\\' COLLATE NOCASE
+            OR artist LIKE ?1 ESCAPE '\\' COLLATE NOCASE
+         ORDER BY artist COLLATE NOCASE, title COLLATE NOCASE, id
+         LIMIT ?2",
+    )?;
+    let rows = statement.query_map(params![pattern, limit.clamp(1, 200)], row_to_track)?;
+    let mut tracks = Vec::new();
+    for row in rows {
+        tracks.push(tuple_to_track(row?)?);
+    }
+    Ok(tracks)
+}
+
+fn parse_source_license(value: String) -> Result<SourceLicense, StorageError> {
+    match value.as_str() {
+        "official" => Ok(SourceLicense::Official),
+        "artist_authorized" => Ok(SourceLicense::ArtistAuthorized),
+        "public_domain" => Ok(SourceLicense::PublicDomain),
+        "creative_commons" => Ok(SourceLicense::CreativeCommons),
+        "permission_granted" => Ok(SourceLicense::PermissionGranted),
+        _ => Err(StorageError::InvalidStoredSourceLicense(value)),
+    }
+}
+
+/// List saved source references for a track without fetching or mirroring media.
+pub fn list_sources(
+    connection: &Connection,
+    track_id: &str,
+) -> Result<Vec<MediaSource>, StorageError> {
+    let mut statement = connection.prepare(
+        "SELECT id, track_id, label, url, provider, license, attribution
+         FROM sources WHERE track_id = ?1 ORDER BY label COLLATE NOCASE, id",
+    )?;
+    let rows = statement.query_map([track_id], |row| {
+        Ok((
+            row.get::<_, String>(0)?,
+            row.get::<_, String>(1)?,
+            row.get::<_, String>(2)?,
+            row.get::<_, String>(3)?,
+            row.get::<_, String>(4)?,
+            row.get::<_, String>(5)?,
+            row.get::<_, Option<String>>(6)?,
+        ))
+    })?;
+    let mut sources = Vec::new();
+    for row in rows {
+        let (id, track_id, label, url, provider, license, attribution) = row?;
+        sources.push(MediaSource {
+            id,
+            track_id,
+            label,
+            url,
+            provider,
+            license: parse_source_license(license)?,
+            attribution,
+        });
+    }
+    Ok(sources)
+}
+
 pub fn count_tracks(connection: &Connection) -> SqliteResult<u32> {
     connection.query_row("SELECT COUNT(*) FROM tracks", [], |row| row.get(0))
 }
@@ -245,6 +323,32 @@ mod tests {
         assert_eq!(tracks[0].title, "After Hours");
         assert_eq!(get_track(&connection, "track-1").unwrap(), Some(sample_track()));
         assert_eq!(get_track(&connection, "missing").unwrap(), None);
+    }
+
+    #[test]
+    fn searches_title_and_artist_and_treats_wildcards_literally() {
+        let connection = open_in_memory().unwrap();
+        save_track(&connection, &sample_track()).unwrap();
+        let mut other = sample_track();
+        other.id = "track-2".into();
+        other.title = "Starboy".into();
+        other.artist = "Daft Punk".into();
+        save_track(&connection, &other).unwrap();
+
+        assert_eq!(search_tracks(&connection, "weeknd", 20).unwrap().len(), 1);
+        assert_eq!(search_tracks(&connection, "Star", 20).unwrap()[0].id, "track-2");
+        assert!(search_tracks(&connection, "%", 20).unwrap().is_empty());
+        assert_eq!(search_tracks(&connection, "", 0).unwrap().len(), 2);
+    }
+
+    #[test]
+    fn lists_sources_for_track_with_license_metadata() {
+        let connection = open_in_memory().unwrap();
+        save_track(&connection, &sample_track()).unwrap();
+        let source = sample_source("https://youtube.com/watch?v=example");
+        save_source(&connection, &source).unwrap();
+        assert_eq!(list_sources(&connection, "track-1").unwrap(), vec![source]);
+        assert!(list_sources(&connection, "missing").unwrap().is_empty());
     }
 
     #[test]
