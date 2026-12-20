@@ -9,8 +9,8 @@ A personal, Android-first music archive for organizing The Weeknd-related music 
 - Source metadata keeps attribution and original links; XO does not bypass access controls or retrieve unauthorized files.
 
 ## Workspace
-- `crates/xo-core` — domain models and source-policy validation.
-- `crates/xo-data` — SQLite persistence with track/source writes, catalogue listing, newest-first listing, ID lookup, title/artist search, and independent source deletion.
+- `crates/xo-core` — domain models and source-policy validation, including an explicit unverified-rights state.
+- `crates/xo-data` — SQLite persistence with track/source writes, catalogue listing, newest-first listing, ID lookup, title/artist search, independent source deletion, and round-trip support for unverified rights metadata.
 - `crates/xo-ui` — reusable egui presentation components, dark theme tokens, library/search screens, track add/edit/delete controls, and a per-track source-reference manager.
 - `apps/xo-android` — ARM64 Android NativeActivity host using eframe.
 
