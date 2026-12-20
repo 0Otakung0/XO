@@ -42,7 +42,6 @@ pub enum LibraryTab {
     Search,
 }
 
-#[derive(Debug, Default)]
 #[derive(Debug, Clone, Default)]
 pub struct ArtistGridTab {
     pub name: String,
