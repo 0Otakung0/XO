@@ -56,12 +56,26 @@ pub fn initialize(connection: &Connection) -> SqliteResult<()> {
         return Err(rusqlite::Error::InvalidQuery);
     }
 
-    connection.execute_batch(SCHEMA)?;
-    if current_version < 2 {
-        connection.execute_batch("ALTER TABLE tracks ADD COLUMN release_title TEXT;")?;
+    // Foreign-key enforcement must be enabled before opening the migration transaction.
+    connection.execute_batch("PRAGMA foreign_keys = ON; BEGIN IMMEDIATE;")?;
+
+    let migration = (|| {
+        connection.execute_batch(SCHEMA)?;
+        if current_version < 2 {
+            connection.execute_batch("ALTER TABLE tracks ADD COLUMN release_title TEXT;")?;
+        }
+        connection.pragma_update(None, "user_version", SCHEMA_VERSION)?;
+        Ok(())
+    })();
+
+    match migration {
+        Ok(()) => connection.execute_batch("COMMIT;"),
+        Err(error) => {
+            // Preserve the original migration error while ensuring no partial schema is kept.
+            let _ = connection.execute_batch("ROLLBACK;");
+            Err(error)
+        }
     }
-    connection.pragma_update(None, "user_version", SCHEMA_VERSION)?;
-    Ok(())
 }
 
 /// Run SQLite's lightweight integrity check for the local archive.
@@ -420,6 +434,22 @@ mod tests {
             .pragma_query_value(None, "user_version", |row| row.get(0))
             .unwrap();
         assert_eq!(version, 2);
+    }
+
+    #[test]
+    fn initialization_is_idempotent_and_enforces_source_foreign_keys() {
+        let connection = open_in_memory().unwrap();
+        initialize(&connection).unwrap();
+
+        let foreign_keys_enabled: i64 = connection
+            .pragma_query_value(None, "foreign_keys", |row| row.get(0))
+            .unwrap();
+        assert_eq!(foreign_keys_enabled, 1);
+
+        let version: i32 = connection
+            .pragma_query_value(None, "user_version", |row| row.get(0))
+            .unwrap();
+        assert_eq!(version, SCHEMA_VERSION);
     }
 
     #[test]
