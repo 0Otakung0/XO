@@ -11,6 +11,7 @@ on:
       - "crates/xo-core/**"
       - "crates/xo-data/**"
       - "crates/xo-ui/**"
+      - "crates/xo-artistgrid/**"
       - ".github/workflows/android.yml"
 
 jobs:
