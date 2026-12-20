@@ -27,9 +27,9 @@ Every source record carries a provider, URL, and rights basis. XO stores referen
 
 ## Current persistence boundary
 
-- `xo-core` owns the track and source domain models and validates required metadata.
-- `xo-data` owns SQLite schema creation and persistence. It supports a versioned schema, a quick integrity check, track upsert, stable catalogue listing, newest-first listing, ID lookup, title/artist search, source upsert/listing/deletion, and cascading track deletion.
-- The UI supports adding and editing track title, artist, release kind, and an optional artwork reference URI. The URI is stored as metadata only; artwork import and rendering are not implemented yet.
+- `xo-core` owns the track and source domain models and validates required metadata. Tracks may optionally carry a release title to group tracks into albums/releases without forcing standalone singles into an album.
+- `xo-data` owns SQLite schema creation and persistence. Schema version 2 adds optional release-title metadata through a non-destructive migration from version 1. It supports a quick integrity check, track upsert, stable catalogue listing, newest-first listing, ID lookup, title/artist search, source upsert/listing/deletion, and cascading track deletion.
+- The UI supports adding and editing track title, artist, optional album/release title, release kind, and an optional artwork reference URI. Library browsing includes artist-scoped album/release groups and a separate Singles group. The URI is stored as metadata only; artwork import and rendering are not implemented yet.
 - The Library includes a per-track source-reference manager. It stores provider, HTTPS URL, attribution, and rights basis; users can remove individual references without deleting the track. New references default to `Unverified — review rights` so the UI never assumes a link is authorized.
 - Track deletion requires an explicit confirmation. The Android host persists add, edit, and delete operations through `xo-data`.
 - The Library view remains alphabetical; the Listen Now recent section uses a separate newest-first query.
