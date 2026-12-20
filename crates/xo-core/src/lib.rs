@@ -86,10 +86,7 @@ impl MediaSource {
             });
         };
 
-        let host = authority
-            .split(['/', '?', '#'])
-            .next()
-            .unwrap_or_default();
+        let host = authority.split(['/', '?', '#']).next().unwrap_or_default();
 
         if host.is_empty() || host.chars().any(char::is_whitespace) {
             return Err(SourceValidationError::InvalidUrl);
@@ -117,7 +114,9 @@ mod tests {
 
     #[test]
     fn accepts_https_source() {
-        assert!(source("https://youtube.com/watch?v=example").validate().is_ok());
+        assert!(source("https://youtube.com/watch?v=example")
+            .validate()
+            .is_ok());
     }
 
     #[test]
