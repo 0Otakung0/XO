@@ -37,6 +37,8 @@ pub enum StorageError {
     InvalidSource(#[from] SourceValidationError),
     #[error("track validation failed: {0}")]
     InvalidTrack(#[from] xo_core::TrackValidationError),
+    #[error("database contains an unknown release kind: {0}")]
+    InvalidStoredReleaseKind(String),
 }
 
 pub fn initialize(connection: &Connection) -> SqliteResult<()> {
@@ -123,6 +125,60 @@ pub fn delete_track(connection: &Connection, track_id: &str) -> SqliteResult<usi
     connection.execute("DELETE FROM tracks WHERE id = ?1", [track_id])
 }
 
+fn parse_release_kind(value: String) -> Result<ReleaseKind, StorageError> {
+    match value.as_str() {
+        "official" => Ok(ReleaseKind::Official),
+        "artist_authorized_demo" => Ok(ReleaseKind::ArtistAuthorizedDemo),
+        "live_performance" => Ok(ReleaseKind::LivePerformance),
+        "remix" => Ok(ReleaseKind::Remix),
+        "interview" => Ok(ReleaseKind::Interview),
+        "preview" => Ok(ReleaseKind::Preview),
+        "other_authorized" => Ok(ReleaseKind::OtherAuthorized),
+        _ => Err(StorageError::InvalidStoredReleaseKind(value)),
+    }
+}
+
+fn row_to_track(row: &rusqlite::Row<'_>) -> SqliteResult<(String, String, String, String, Option<String>)> {
+    Ok((row.get(0)?, row.get(1)?, row.get(2)?, row.get(3)?, row.get(4)?))
+}
+
+fn tuple_to_track(
+    value: (String, String, String, String, Option<String>),
+) -> Result<Track, StorageError> {
+    Ok(Track {
+        id: value.0,
+        title: value.1,
+        artist: value.2,
+        release_kind: parse_release_kind(value.3)?,
+        artwork_uri: value.4,
+    })
+}
+
+/// Return the complete catalogue in stable artist/title order.
+pub fn list_tracks(connection: &Connection) -> Result<Vec<Track>, StorageError> {
+    let mut statement = connection.prepare(
+        "SELECT id, title, artist, release_kind, artwork_uri FROM tracks ORDER BY artist COLLATE NOCASE, title COLLATE NOCASE, id",
+    )?;
+    let rows = statement.query_map([], row_to_track)?;
+    let mut tracks = Vec::new();
+    for row in rows {
+        tracks.push(tuple_to_track(row?)?);
+    }
+    Ok(tracks)
+}
+
+/// Find a track by its stable identifier.
+pub fn get_track(connection: &Connection, track_id: &str) -> Result<Option<Track>, StorageError> {
+    let mut statement = connection.prepare(
+        "SELECT id, title, artist, release_kind, artwork_uri FROM tracks WHERE id = ?1",
+    )?;
+    let mut rows = statement.query([track_id])?;
+    match rows.next()? {
+        Some(row) => Ok(Some(tuple_to_track(row_to_track(row)?)?)),
+        None => Ok(None),
+    }
+}
+
 pub fn count_tracks(connection: &Connection) -> SqliteResult<u32> {
     connection.query_row("SELECT COUNT(*) FROM tracks", [], |row| row.get(0))
 }
@@ -172,6 +228,34 @@ mod tests {
         let connection = open_in_memory().unwrap();
         save_track(&connection, &sample_track()).unwrap();
         assert_eq!(count_tracks(&connection).unwrap(), 1);
+    }
+
+    #[test]
+    fn lists_tracks_in_stable_order_and_round_trips_metadata() {
+        let connection = open_in_memory().unwrap();
+        let mut second = sample_track();
+        second.id = "track-2".into();
+        second.title = "After Hours".into();
+        second.artist = "The Weeknd".into();
+        save_track(&connection, &second).unwrap();
+        save_track(&connection, &sample_track()).unwrap();
+
+        let tracks = list_tracks(&connection).unwrap();
+        assert_eq!(tracks.len(), 2);
+        assert_eq!(tracks[0].title, "After Hours");
+        assert_eq!(get_track(&connection, "track-1").unwrap(), Some(sample_track()));
+        assert_eq!(get_track(&connection, "missing").unwrap(), None);
+    }
+
+    #[test]
+    fn save_track_updates_existing_record_without_duplicates() {
+        let connection = open_in_memory().unwrap();
+        let mut track = sample_track();
+        save_track(&connection, &track).unwrap();
+        track.title = "Blinding Lights (Remastered)".into();
+        save_track(&connection, &track).unwrap();
+        assert_eq!(count_tracks(&connection).unwrap(), 1);
+        assert_eq!(get_track(&connection, "track-1").unwrap().unwrap().title, track.title);
     }
 
     #[test]
