@@ -11,7 +11,7 @@ A personal, Android-first music archive for organizing The Weeknd-related music 
 ## Workspace
 - `crates/xo-core` — domain models and source-policy validation.
 - `crates/xo-data` — SQLite persistence with track/source writes, catalogue listing, newest-first listing, ID lookup, title/artist search, and cascade deletion.
-- `crates/xo-ui` — reusable egui presentation components, dark theme tokens, library/search screens, and track add/edit/delete controls.
+- `crates/xo-ui` — reusable egui presentation components, dark theme tokens, library/search screens, and track add/edit/delete controls and release/artwork reference metadata.
 - `apps/xo-android` — ARM64 Android NativeActivity host using eframe.
 
 ## Development
