@@ -43,8 +43,32 @@ pub enum LibraryTab {
 }
 
 #[derive(Debug, Default)]
+#[derive(Debug, Clone, Default)]
+pub struct ArtistGridTab {
+    pub name: String,
+    pub slug: String,
+}
+
+#[derive(Debug, Clone, Default)]
+pub struct ArtistGridTrack {
+    pub title: String,
+    pub era: String,
+    pub track_type: Option<String>,
+    pub length: Option<String>,
+    pub available_length: Option<String>,
+    pub quality: Option<String>,
+}
+
+#[derive(Debug, Default)]
 pub struct UiState {
     pub selected_tab: LibraryTab,
+    pub artistgrid_tabs: Vec<ArtistGridTab>,
+    pub artistgrid_selected_tab: String,
+    pub artistgrid_tracks: Vec<ArtistGridTrack>,
+    pub artistgrid_status: String,
+    pub artistgrid_source_url: String,
+    pub artistgrid_last_updated: Option<String>,
+    pub artistgrid_refresh_requested: bool,
     pub search_query: String,
     pub tracks: Vec<Track>,
     pub recent_tracks: Vec<Track>,
@@ -129,7 +153,7 @@ pub fn render_with_theme(ctx: &Context, state: &mut UiState, theme: &Theme) {
         });
 }
 
-fn render_listen_now(ui: &mut egui::Ui, state: &UiState, theme: &Theme) {
+fn render_listen_now(ui: &mut egui::Ui, state: &mut UiState, theme: &Theme) {
     page_heading(
         ui,
         "Listen Now",
@@ -182,7 +206,7 @@ fn render_listen_now(ui: &mut egui::Ui, state: &UiState, theme: &Theme) {
         }
     }
 
-    artist::render_artist_collection(ui, theme);
+    artist::render_artist_collection(ui, state, theme);
 }
 
 fn render_library(ui: &mut egui::Ui, state: &mut UiState, theme: &Theme) {
