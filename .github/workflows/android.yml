@@ -39,6 +39,9 @@ jobs:
         with:
           targets: aarch64-linux-android
 
+      - name: Verify Rust formatting
+        run: cargo fmt --all -- --check
+
       - name: Install APK packager
         run: cargo install cargo-apk --version 0.10.0 --locked
 
