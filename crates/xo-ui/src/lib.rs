@@ -166,7 +166,7 @@ fn render_listen_now(ui: &mut egui::Ui, state: &UiState, theme: &Theme) {
 
     ui.add_space(24.0);
     section_heading(ui, "Recently Added", theme);
-    if state.tracks.is_empty() {
+    if state.recent_tracks.is_empty() {
         empty_state(
             ui,
             "Your collection will appear here once you add music.",
@@ -560,11 +560,14 @@ fn render_source_manager(ui: &mut egui::Ui, state: &mut UiState, track_id: &str,
                                 .size(10.0)
                                 .color(theme.secondary_text),
                             );
-                            ui.label(
-                                RichText::new(&source.url)
-                                    .size(10.0)
-                                    .color(theme.secondary_text),
-                            );
+                            ui.hyperlink_to("Open source", &source.url);
+                            if let Some(attribution) = &source.attribution {
+                                ui.label(
+                                    RichText::new(format!("Credit: {attribution}"))
+                                        .size(10.0)
+                                        .color(theme.secondary_text),
+                                );
+                            }
                         });
                         ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                             if ui.small_button("Remove").clicked() {
