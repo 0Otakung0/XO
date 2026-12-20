@@ -1,6 +1,7 @@
 //! Reusable, themeable XO interface components.
 
 use egui::{Color32, Context, Frame, Margin, RichText, Stroke, TextEdit};
+use std::collections::BTreeMap;
 use std::time::{SystemTime, UNIX_EPOCH};
 use xo_core::{MediaSource, ReleaseKind, SourceLicense, Track};
 
@@ -47,6 +48,7 @@ pub struct UiState {
     pub recent_tracks: Vec<Track>,
     pub new_track_title: String,
     pub new_track_artist: String,
+    pub new_track_release_title: String,
     pub new_track_release_kind: ReleaseKind,
     pub new_track_artwork_uri: String,
     pub pending_track: Option<Track>,
@@ -208,6 +210,12 @@ fn render_library(ui: &mut egui::Ui, state: &mut UiState, theme: &Theme) {
                     .desired_width(f32::INFINITY),
             );
             ui.add_space(6.0);
+            ui.add(
+                TextEdit::singleline(&mut state.new_track_release_title)
+                    .hint_text("Album / release title (optional)")
+                    .desired_width(f32::INFINITY),
+            );
+            ui.add_space(6.0);
             egui::ComboBox::from_label("Release type")
                 .selected_text(release_kind_label(state.new_track_release_kind))
                 .show_ui(ui, |ui| {
@@ -246,6 +254,10 @@ fn render_library(ui: &mut egui::Ui, state: &mut UiState, theme: &Theme) {
                             id,
                             title: title.to_owned(),
                             artist: artist.to_owned(),
+                            release_title: {
+                                let value = state.new_track_release_title.trim();
+                                (!value.is_empty()).then(|| value.to_owned())
+                            },
                             release_kind: state.new_track_release_kind,
                             artwork_uri: {
                                 let uri = state.new_track_artwork_uri.trim();
@@ -258,6 +270,7 @@ fn render_library(ui: &mut egui::Ui, state: &mut UiState, theme: &Theme) {
                     state.editing_track_id = None;
                     state.new_track_title.clear();
                     state.new_track_artist.clear();
+                    state.new_track_release_title.clear();
                     state.new_track_release_kind = ReleaseKind::Official;
                     state.new_track_artwork_uri.clear();
                     state.status_message = None;
@@ -268,6 +281,24 @@ fn render_library(ui: &mut egui::Ui, state: &mut UiState, theme: &Theme) {
                 ui.label(RichText::new(message).size(11.0).color(theme.accent));
             }
         });
+
+    ui.add_space(18.0);
+    let mut release_groups: BTreeMap<(String, String), Vec<Track>> = BTreeMap::new();
+    for track in state.tracks.iter().cloned() {
+        let release = track.release_title.clone().unwrap_or_else(|| "Singles".to_owned());
+        release_groups.entry((track.artist.clone(), release)).or_default().push(track);
+    }
+    section_heading(ui, "Albums & Releases", theme);
+    if release_groups.is_empty() {
+        empty_state(ui, "Add an album or release title to group tracks here.", theme);
+    } else {
+        for ((artist, release), tracks) in &release_groups {
+            section_heading(ui, &format!("{release} · {artist}"), theme);
+            for track in tracks {
+                track_row(ui, track, theme);
+            }
+        }
+    }
 
     ui.add_space(18.0);
     section_heading(ui, &format!("All Tracks · {}", state.tracks.len()), theme);
@@ -285,6 +316,7 @@ fn render_library(ui: &mut egui::Ui, state: &mut UiState, theme: &Theme) {
                 state.editing_track_id = Some(track.id.clone());
                 state.new_track_title = track.title.clone();
                 state.new_track_artist = track.artist.clone();
+                state.new_track_release_title = track.release_title.clone().unwrap_or_default();
                 state.new_track_release_kind = track.release_kind;
                 state.new_track_artwork_uri = track.artwork_uri.clone().unwrap_or_default();
                 state.status_message = None;
@@ -448,6 +480,13 @@ fn track_row(ui: &mut egui::Ui, track: &Track, theme: &Theme) {
                             .size(11.0)
                             .color(theme.secondary_text),
                     );
+                    if let Some(release_title) = &track.release_title {
+                        ui.label(
+                            RichText::new(release_title)
+                                .size(10.0)
+                                .color(theme.secondary_text),
+                        );
+                    }
                 });
             });
         });
@@ -482,6 +521,13 @@ fn track_row_with_actions(ui: &mut egui::Ui, track: &Track, theme: &Theme) -> (b
                             .size(11.0)
                             .color(theme.secondary_text),
                     );
+                    if let Some(release_title) = &track.release_title {
+                        ui.label(
+                            RichText::new(release_title)
+                                .size(10.0)
+                                .color(theme.secondary_text),
+                        );
+                    }
                     ui.label(
                         RichText::new(release_kind_label(track.release_kind))
                             .size(10.0)

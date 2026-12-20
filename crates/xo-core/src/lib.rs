@@ -30,8 +30,6 @@ pub struct Track {
     pub id: String,
     pub title: String,
     pub artist: String,
-    /// Optional album or release grouping; None represents a standalone track.
-    pub release_title: Option<String>,
     pub release_kind: ReleaseKind,
     pub artwork_uri: Option<String>,
 }
@@ -169,7 +167,6 @@ mod tests {
             id: "track-1".into(),
             title: "  ".into(),
             artist: "The Weeknd".into(),
-            release_title: None,
             release_kind: ReleaseKind::Official,
             artwork_uri: None,
         };
