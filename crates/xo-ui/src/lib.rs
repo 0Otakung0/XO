@@ -390,6 +390,10 @@ fn render_search(ui: &mut egui::Ui, state: &mut UiState, theme: &Theme) {
             query.is_empty()
                 || track.title.to_lowercase().contains(&query)
                 || track.artist.to_lowercase().contains(&query)
+                || track
+                    .release_title
+                    .as_deref()
+                    .is_some_and(|release| release.to_lowercase().contains(&query))
         })
         .collect();
 

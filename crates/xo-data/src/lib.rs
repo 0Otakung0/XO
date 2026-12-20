@@ -268,6 +268,7 @@ pub fn search_tracks(
          FROM tracks
          WHERE title LIKE ?1 ESCAPE '\\' COLLATE NOCASE
             OR artist LIKE ?1 ESCAPE '\\' COLLATE NOCASE
+            OR release_title LIKE ?1 ESCAPE '\\' COLLATE NOCASE
          ORDER BY artist COLLATE NOCASE, title COLLATE NOCASE, id
          LIMIT ?2",
     )?;
@@ -486,11 +487,16 @@ mod tests {
         other.id = "track-2".into();
         other.title = "Starboy".into();
         other.artist = "Daft Punk".into();
+        other.release_title = Some("Discovery".into());
         save_track(&connection, &other).unwrap();
 
         assert_eq!(search_tracks(&connection, "weeknd", 20).unwrap().len(), 1);
         assert_eq!(
             search_tracks(&connection, "Star", 20).unwrap()[0].id,
+            "track-2"
+        );
+        assert_eq!(
+            search_tracks(&connection, "Discovery", 20).unwrap()[0].id,
             "track-2"
         );
         assert!(search_tracks(&connection, "%", 20).unwrap().is_empty());
