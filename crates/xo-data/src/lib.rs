@@ -80,6 +80,7 @@ fn release_kind_name(kind: ReleaseKind) -> &'static str {
 
 fn source_license_name(license: SourceLicense) -> &'static str {
     match license {
+        SourceLicense::Unverified => "unverified",
         SourceLicense::Official => "official",
         SourceLicense::ArtistAuthorized => "artist_authorized",
         SourceLicense::PublicDomain => "public_domain",
@@ -250,6 +251,7 @@ pub fn search_tracks(
 
 fn parse_source_license(value: String) -> Result<SourceLicense, StorageError> {
     match value.as_str() {
+        "unverified" => Ok(SourceLicense::Unverified),
         "official" => Ok(SourceLicense::Official),
         "artist_authorized" => Ok(SourceLicense::ArtistAuthorized),
         "public_domain" => Ok(SourceLicense::PublicDomain),
@@ -398,6 +400,16 @@ mod tests {
         );
         assert!(search_tracks(&connection, "%", 20).unwrap().is_empty());
         assert_eq!(search_tracks(&connection, "", 20).unwrap().len(), 2);
+    }
+
+    #[test]
+    fn unverified_source_rights_state_round_trips() {
+        let connection = open_in_memory().unwrap();
+        save_track(&connection, &sample_track()).unwrap();
+        let mut source = sample_source("https://example.com/artist-page");
+        source.license = SourceLicense::Unverified;
+        save_source(&connection, &source).unwrap();
+        assert_eq!(list_sources(&connection, "track-1").unwrap(), vec![source]);
     }
 
     #[test]
