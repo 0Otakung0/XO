@@ -24,3 +24,15 @@ The domain crate must not depend on UI, database, network, or platform code.
 ## Data integrity
 
 Every source record carries a provider, URL, and rights basis. XO stores references and metadata; it does not mirror restricted media.
+
+## Current persistence boundary
+
+- `xo-core` owns the track and source domain models and validates required metadata.
+- `xo-data` owns SQLite schema creation and persistence. It supports track upsert, stable catalogue listing, ID lookup, title/artist search, source upsert, source listing, and cascading track deletion.
+- Search input is parameterized and SQL wildcard characters are escaped. Results are ordered consistently and capped to a bounded result count.
+- Source records are references only. The database layer does not download, cache, or mirror audio.
+
+## Build verification
+
+- Linux CI runs formatting and tests for portable crates. The Android host is excluded from Linux tests because its windowing dependency is platform-specific.
+- Android native compilation is a separate validation target. A successful Rust/Linux CI run does not mean an APK has been produced or tested on a device.
