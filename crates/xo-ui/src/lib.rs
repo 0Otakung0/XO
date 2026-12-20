@@ -705,7 +705,10 @@ mod tests {
 
     #[test]
     fn source_rights_options_include_an_unverified_default() {
-        assert_eq!(UiState::default().new_source_license, SourceLicense::Unverified);
+        assert_eq!(
+            UiState::default().new_source_license,
+            SourceLicense::Unverified
+        );
         assert_eq!(source_license_options().len(), 6);
         assert_eq!(
             source_license_label(SourceLicense::Unverified),
