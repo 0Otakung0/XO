@@ -201,7 +201,14 @@ fn row_to_track(
 }
 
 fn tuple_to_track(
-    value: (String, String, String, String, Option<String>, Option<String>),
+    value: (
+        String,
+        String,
+        String,
+        String,
+        Option<String>,
+        Option<String>,
+    ),
 ) -> Result<Track, StorageError> {
     Ok(Track {
         id: value.0,
