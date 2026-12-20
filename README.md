@@ -25,4 +25,4 @@ cargo test --workspace --exclude xo-android
 See `docs/ARCHITECTURE.md` for module boundaries and UI principles.
 
 ## Status
-An ARM64 APK artifact was successfully built and uploaded for commit `43fff52` (workflow run 50637039131). Subsequent track edit/delete, recent-list, and source-reference manager changes are on `work/xo-foundation` and still need a fresh CI/build run. No device installation test has been performed. Audio playback, artwork import/cropping, album/release management, and backup/restore remain future milestones.
+An ARM64 APK artifact was successfully built and uploaded for commit `e45b39d` (workflow run 50640474046, artifact `XO-Android-ARM64`, approximately 5.2 MB). Rust formatting and portable-crate tests also passed in workflow run 50640474047. No physical-device installation test has been performed. Audio playback, artwork import/cropping, album/release management, and backup/restore remain future milestones.
