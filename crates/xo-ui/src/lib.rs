@@ -279,13 +279,13 @@ fn render_library(ui: &mut egui::Ui, state: &mut UiState, theme: &Theme) {
             .corner_radius(egui::CornerRadius::same(12))
             .inner_margin(Margin::same(14))
             .show(ui, |ui| {
-                ui.label(RichText::new(format!(\"Delete {}?\", track.title)).strong());
-                ui.label(\"This removes the track and its saved source references from this device.\");
+                ui.label(RichText::new(format!("Delete {}?", track.title)).strong());
+                ui.label("This removes the track and its saved source references from this device.");
                 ui.horizontal(|ui| {
-                    if ui.button(\"Keep track\").clicked() {
+                    if ui.button("Keep track").clicked() {
                         state.delete_confirmation = None;
                     }
-                    if ui.button(\"Delete permanently\").clicked() {
+                    if ui.button("Delete permanently").clicked() {
                         state.pending_delete_track_id = Some(track.id.clone());
                         state.delete_confirmation = None;
                     }
