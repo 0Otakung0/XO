@@ -46,29 +46,55 @@ pub struct MediaSource {
 pub enum SourceValidationError {
     #[error("source URL must use HTTPS")]
     InsecureUrl,
-    #[error("source URL must be an absolute HTTPS URL")]
+    #[error("source URL must be an absolute HTTPS URL with a host")]
     InvalidUrl,
-    #[error("source must have a recognized authorization or reuse basis")]
-    MissingRightsBasis,
     #[error("source provider and label cannot be empty")]
     MissingDescription,
 }
 
+#[derive(Debug, Error, PartialEq, Eq)]
+pub enum TrackValidationError {
+    #[error("track ID, title, and artist are required")]
+    MissingMetadata,
+}
+
+impl Track {
+    pub fn validate(&self) -> Result<(), TrackValidationError> {
+        if self.id.trim().is_empty()
+            || self.title.trim().is_empty()
+            || self.artist.trim().is_empty()
+        {
+            return Err(TrackValidationError::MissingMetadata);
+        }
+        Ok(())
+    }
+}
+
 impl MediaSource {
     /// Validate source metadata before it enters the personal archive.
+    /// Only HTTPS references are accepted; XO does not fetch or mirror media.
     pub fn validate(&self) -> Result<(), SourceValidationError> {
         if self.label.trim().is_empty() || self.provider.trim().is_empty() {
             return Err(SourceValidationError::MissingDescription);
         }
-        if self.url.trim().is_empty() || !self.url.starts_with("https://") {
+
+        let Some(authority) = self.url.strip_prefix("https://") else {
             return Err(if self.url.starts_with("http://") {
                 SourceValidationError::InsecureUrl
             } else {
                 SourceValidationError::InvalidUrl
             });
+        };
+
+        let host = authority
+            .split(['/', '?', '#'])
+            .next()
+            .unwrap_or_default();
+
+        if host.is_empty() || host.chars().any(char::is_whitespace) {
+            return Err(SourceValidationError::InvalidUrl);
         }
-        // The enum deliberately has no "unknown" or "leaked" value. Callers must
-        // explicitly classify a source under a valid rights basis.
+
         Ok(())
     }
 }
@@ -103,6 +129,14 @@ mod tests {
     }
 
     #[test]
+    fn rejects_https_without_host() {
+        assert_eq!(
+            source("https://").validate(),
+            Err(SourceValidationError::InvalidUrl)
+        );
+    }
+
+    #[test]
     fn rejects_empty_provider() {
         let mut item = source("https://example.com");
         item.provider.clear();
@@ -110,5 +144,17 @@ mod tests {
             item.validate(),
             Err(SourceValidationError::MissingDescription)
         );
+    }
+
+    #[test]
+    fn rejects_track_without_required_metadata() {
+        let track = Track {
+            id: "track-1".into(),
+            title: "  ".into(),
+            artist: "The Weeknd".into(),
+            release_kind: ReleaseKind::Official,
+            artwork_uri: None,
+        };
+        assert_eq!(track.validate(), Err(TrackValidationError::MissingMetadata));
     }
 }
