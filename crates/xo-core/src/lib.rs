@@ -145,10 +145,7 @@ mod tests {
     fn rejects_source_without_track_reference() {
         let mut item = source("https://example.com");
         item.track_id.clear();
-        assert_eq!(
-            item.validate(),
-            Err(SourceValidationError::MissingMetadata)
-        );
+        assert_eq!(item.validate(), Err(SourceValidationError::MissingMetadata));
     }
 
     #[test]
