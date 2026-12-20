@@ -93,7 +93,7 @@ pub fn render_artist_collection(ui: &mut egui::Ui, theme: &Theme) {
 
     Frame::new()
         .fill(theme.surface)
-        .stroke(Stroke::new(1.0, theme.border))
+        .stroke(Stroke::new(1.0_f32, theme.border))
         .corner_radius(egui::CornerRadius::same(14))
         .inner_margin(Margin::same(14))
         .show(ui, |ui| {
