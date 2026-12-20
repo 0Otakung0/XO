@@ -13,17 +13,61 @@ struct Release {
 }
 
 const RELEASES: &[Release] = &[
-    Release { title: "House of Balloons", year: 2011, kind: "Mixtape" },
-    Release { title: "Thursday", year: 2011, kind: "Mixtape" },
-    Release { title: "Echoes of Silence", year: 2011, kind: "Mixtape" },
-    Release { title: "Trilogy", year: 2012, kind: "Compilation" },
-    Release { title: "Kiss Land", year: 2013, kind: "Studio album" },
-    Release { title: "Beauty Behind the Madness", year: 2015, kind: "Studio album" },
-    Release { title: "Starboy", year: 2016, kind: "Studio album" },
-    Release { title: "My Dear Melancholy,", year: 2018, kind: "EP" },
-    Release { title: "After Hours", year: 2020, kind: "Studio album" },
-    Release { title: "Dawn FM", year: 2022, kind: "Studio album" },
-    Release { title: "Hurry Up Tomorrow", year: 2025, kind: "Studio album" },
+    Release {
+        title: "House of Balloons",
+        year: 2011,
+        kind: "Mixtape",
+    },
+    Release {
+        title: "Thursday",
+        year: 2011,
+        kind: "Mixtape",
+    },
+    Release {
+        title: "Echoes of Silence",
+        year: 2011,
+        kind: "Mixtape",
+    },
+    Release {
+        title: "Trilogy",
+        year: 2012,
+        kind: "Compilation",
+    },
+    Release {
+        title: "Kiss Land",
+        year: 2013,
+        kind: "Studio album",
+    },
+    Release {
+        title: "Beauty Behind the Madness",
+        year: 2015,
+        kind: "Studio album",
+    },
+    Release {
+        title: "Starboy",
+        year: 2016,
+        kind: "Studio album",
+    },
+    Release {
+        title: "My Dear Melancholy,",
+        year: 2018,
+        kind: "EP",
+    },
+    Release {
+        title: "After Hours",
+        year: 2020,
+        kind: "Studio album",
+    },
+    Release {
+        title: "Dawn FM",
+        year: 2022,
+        kind: "Studio album",
+    },
+    Release {
+        title: "Hurry Up Tomorrow",
+        year: 2025,
+        kind: "Studio album",
+    },
 ];
 
 pub fn render_artist_collection(ui: &mut egui::Ui, theme: &Theme) {
@@ -122,9 +166,11 @@ pub fn render_artist_collection(ui: &mut egui::Ui, theme: &Theme) {
 
     ui.add_space(8.0);
     ui.label(
-        RichText::new("This catalogue lists released works only. It does not reproduce unreleased tracker entries.")
-            .size(10.0)
-            .color(theme.secondary_text),
+        RichText::new(
+            "This catalogue lists released works only. It does not reproduce unreleased tracker entries.",
+        )
+        .size(10.0)
+        .color(theme.secondary_text),
     );
 }
 
@@ -135,14 +181,18 @@ mod tests {
     #[test]
     fn artist_catalogue_contains_known_official_releases() {
         assert!(RELEASES.iter().any(|release| release.title == "Kiss Land"));
-        assert!(RELEASES.iter().any(|release| release.title == "After Hours"));
-        assert!(RELEASES.iter().any(|release| release.title == "Hurry Up Tomorrow"));
+        assert!(RELEASES
+            .iter()
+            .any(|release| release.title == "After Hours"));
+        assert!(RELEASES
+            .iter()
+            .any(|release| release.title == "Hurry Up Tomorrow"));
     }
 
     #[test]
     fn artist_catalogue_has_valid_years_and_labels() {
-        assert!(RELEASES.iter().all(|release| {
-            (2011..=2025).contains(&release.year) && !release.kind.is_empty()
-        }));
+        assert!(RELEASES
+            .iter()
+            .all(|release| { (2011..=2025).contains(&release.year) && !release.kind.is_empty() }));
     }
 }
