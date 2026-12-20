@@ -7,6 +7,8 @@ This crate is the native Android entry point for XO.
 - Rust `cdylib` library target.
 - `eframe` / `egui` Android NativeActivity host.
 - Reuses the shared `xo-ui` presentation crate.
+- Persists track title, artist, release kind, and optional artwork reference metadata through SQLite.
+- Supports track add, edit, and confirmed deletion in the local Library screen.
 - Android package ID: `com.otakung0.xo`.
 - Initial target: `aarch64-linux-android` (ARM64).
 - Minimum Android API: 23.
