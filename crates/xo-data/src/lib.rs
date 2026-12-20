@@ -8,7 +8,7 @@ use xo_core::{MediaSource, ReleaseKind, SourceLicense, SourceValidationError, Tr
 /// An open connection to the user's local XO archive.
 pub type Database = Connection;
 
-const SCHEMA_VERSION: i32 = 2;
+const SCHEMA_VERSION: i32 = 3;
 
 const SCHEMA: &str = r#"
 PRAGMA foreign_keys = ON;
@@ -33,9 +33,23 @@ CREATE TABLE IF NOT EXISTS sources (
 
 CREATE INDEX IF NOT EXISTS idx_sources_track_id ON sources(track_id);
 CREATE INDEX IF NOT EXISTS idx_tracks_artist ON tracks(artist);
+
+CREATE TABLE IF NOT EXISTS external_cache (
+    provider TEXT NOT NULL,
+    cache_key TEXT NOT NULL,
+    payload TEXT NOT NULL,
+    fetched_at INTEGER NOT NULL,
+    PRIMARY KEY (provider, cache_key)
+);
 "#;
 
 #[derive(Debug, Error)]
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ExternalCacheEntry {
+    pub payload: String,
+    pub fetched_at: i64,
+}
+
 pub enum StorageError {
     #[error("database operation failed: {0}")]
     Database(#[from] rusqlite::Error),
@@ -349,6 +363,44 @@ pub fn list_sources(
     Ok(sources)
 }
 
+/// Store a metadata-only external snapshot for offline reference.
+pub fn save_external_cache(
+    connection: &Connection,
+    provider: &str,
+    cache_key: &str,
+    payload: &str,
+    fetched_at: i64,
+) -> SqliteResult<()> {
+    connection.execute(
+        "INSERT INTO external_cache (provider, cache_key, payload, fetched_at)
+         VALUES (?1, ?2, ?3, ?4)
+         ON CONFLICT(provider, cache_key) DO UPDATE SET
+            payload = excluded.payload,
+            fetched_at = excluded.fetched_at",
+        params![provider, cache_key, payload, fetched_at],
+    )?;
+    Ok(())
+}
+
+/// Load a previously saved external metadata snapshot.
+pub fn load_external_cache(
+    connection: &Connection,
+    provider: &str,
+    cache_key: &str,
+) -> SqliteResult<Option<ExternalCacheEntry>> {
+    let mut statement = connection.prepare(
+        "SELECT payload, fetched_at FROM external_cache WHERE provider = ?1 AND cache_key = ?2",
+    )?;
+    let mut rows = statement.query(params![provider, cache_key])?;
+    match rows.next()? {
+        Some(row) => Ok(Some(ExternalCacheEntry {
+            payload: row.get(0)?,
+            fetched_at: row.get(1)?,
+        })),
+        None => Ok(None),
+    }
+}
+
 pub fn count_tracks(connection: &Connection) -> SqliteResult<u32> {
     connection.query_row("SELECT COUNT(*) FROM tracks", [], |row| row.get(0))
 }
@@ -395,6 +447,25 @@ mod tests {
     }
 
     #[test]
+    fn external_metadata_cache_round_trips_and_updates() {
+        let connection = open_in_memory().unwrap();
+        save_external_cache(&connection, "artistgrid", "the-weeknd", r#"{"tracks":[]}"#, 100).unwrap();
+        let cached = load_external_cache(&connection, "artistgrid", "the-weeknd")
+            .unwrap()
+            .unwrap();
+        assert_eq!(cached.payload, r#"{"tracks":[]}"#);
+        assert_eq!(cached.fetched_at, 100);
+
+        save_external_cache(&connection, "artistgrid", "the-weeknd", r#"{"tracks":[1]}"#, 200).unwrap();
+        let updated = load_external_cache(&connection, "artistgrid", "the-weeknd")
+            .unwrap()
+            .unwrap();
+        assert_eq!(updated.payload, r#"{"tracks":[1]}"#);
+        assert_eq!(updated.fetched_at, 200);
+        assert!(load_external_cache(&connection, "other", "the-weeknd").unwrap().is_none());
+    }
+
+    #[test]
     fn initializes_versioned_schema_and_passes_integrity_check() {
         let connection = open_in_memory().unwrap();
         let version: i32 = connection
@@ -433,7 +504,7 @@ mod tests {
         let version: i32 = connection
             .pragma_query_value(None, "user_version", |row| row.get(0))
             .unwrap();
-        assert_eq!(version, 2);
+        assert_eq!(version, 3);
     }
 
     #[test]
