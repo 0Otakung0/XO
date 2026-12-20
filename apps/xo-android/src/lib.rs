@@ -66,6 +66,84 @@ mod android {
             }
         }
 
+        fn refresh_sources(&mut self, track_id: &str) {
+            let Some(database) = self.database.as_ref() else {
+                self.ui_state.sources.clear();
+                return;
+            };
+
+            match xo_data::list_sources(database, track_id) {
+                Ok(sources) => self.ui_state.sources = sources,
+                Err(error) => {
+                    log::error!("Could not load XO source references: {error}");
+                    self.ui_state.status_message =
+                        Some("Could not load source references.".into());
+                }
+            }
+        }
+
+        fn save_pending_source(&mut self) {
+            let Some(source) = self.ui_state.pending_source.take() else {
+                return;
+            };
+            let track_id = source.track_id.clone();
+            let result = self
+                .database
+                .as_ref()
+                .map(|database| xo_data::save_source(database, &source));
+
+            match result {
+                Some(Ok(())) => {
+                    self.ui_state.new_source_label.clear();
+                    self.ui_state.new_source_url.clear();
+                    self.ui_state.new_source_provider.clear();
+                    self.ui_state.new_source_attribution.clear();
+                    self.ui_state.new_source_license = Default::default();
+                    self.ui_state.status_message =
+                        Some("Source reference saved.".into());
+                    self.refresh_sources(&track_id);
+                }
+                Some(Err(error)) => {
+                    log::error!("Could not save XO source reference: {error}");
+                    self.ui_state.status_message =
+                        Some("This source reference could not be saved.".into());
+                }
+                None => {
+                    self.ui_state.status_message =
+                        Some("Local archive storage is unavailable on this device.".into());
+                }
+            }
+        }
+
+        fn delete_pending_source(&mut self) {
+            let Some(source_id) = self.ui_state.pending_delete_source_id.take() else {
+                return;
+            };
+            let selected_track_id = self.ui_state.selected_source_track_id.clone();
+            let result = self
+                .database
+                .as_ref()
+                .map(|database| xo_data::delete_source(database, &source_id));
+
+            match result {
+                Some(Ok(_)) => {
+                    self.ui_state.status_message = Some("Source reference removed.".into());
+                    if let Some(track_id) = selected_track_id {
+                        self.refresh_sources(&track_id);
+                    }
+                }
+                Some(Err(error)) => {
+                    log::error!("Could not remove XO source reference: {error}");
+                    self.ui_state.status_message =
+                        Some("Could not remove this source reference.".into());
+                }
+                None => {
+                    self.ui_state.status_message =
+                        Some("Local archive storage is unavailable on this device.".into());
+                }
+            }
+        }
+
         fn delete_pending_track(&mut self) {
             let Some(track_id) = self.ui_state.pending_delete_track_id.take() else {
                 return;
@@ -78,6 +156,12 @@ mod android {
 
             match result {
                 Some(Ok(_)) => {
+                    if self.ui_state.selected_source_track_id.as_deref()
+                        == Some(track_id.as_str())
+                    {
+                        self.ui_state.selected_source_track_id = None;
+                        self.ui_state.sources.clear();
+                    }
                     if self.ui_state.editing_track_id.as_deref() == Some(track_id.as_str()) {
                         self.ui_state.editing_track_id = None;
                         self.ui_state.new_track_title.clear();
@@ -134,8 +218,13 @@ mod android {
     impl eframe::App for AndroidXoApp {
         fn update(&mut self, ctx: &egui::Context, _frame: &mut eframe::Frame) {
             xo_ui::render(ctx, &mut self.ui_state);
+            if let Some(track_id) = self.ui_state.pending_source_track_id.take() {
+                self.refresh_sources(&track_id);
+            }
             self.save_pending_track();
             self.delete_pending_track();
+            self.save_pending_source();
+            self.delete_pending_source();
         }
     }
 
