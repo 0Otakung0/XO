@@ -26,4 +26,9 @@ cargo test --workspace --exclude xo-android
 See `docs/ARCHITECTURE.md` for module boundaries and UI principles.
 
 ## Status
-The latest ARM64 APK was successfully built from code commit `d08a563a` (Android workflow run `50642335552`) and uploaded as `XO-Android-ARM64` (5,205,569 bytes; artifact expires 2027-01-03). Rust CI passed on that code commit in run `50642335550`: formatting passed and all 29 portable-crate tests passed. No physical-device installation or playback test has been performed. Audio playback, artwork import/cropping, backup/restore, and physical-device verification remain future milestones. The ArtistGrid connector has automated fixture tests; live API behavior still needs verification from the Android app.
+Latest code commit: `566ab624d48cfdc55505e91ab75b7862138463bf` on `work/xo-foundation`.
+
+- Rust CI run `50644857834` passed formatting and all 36 portable-crate tests.
+- Android ARM64 build run `50644857867` passed and uploaded `XO-Android-ARM64` (6,656,937 bytes; artifact ID `17373911623`, expires 2027-01-03).
+- The ArtistGrid connector reads the public directory and tracker API, displays tracker metadata, and discards media URLs before the UI/cache boundary. Live API behavior and installation still need verification on a physical Android device.
+- No physical-device installation or audio playback test has been performed. Audio playback, artwork import/cropping, and backup/restore remain future milestones.
