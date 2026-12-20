@@ -63,8 +63,7 @@ pub fn initialize(connection: &Connection) -> SqliteResult<()> {
 
 /// Run SQLite's lightweight integrity check for the local archive.
 pub fn verify_integrity(connection: &Connection) -> SqliteResult<bool> {
-    let result: String =
-        connection.query_row("PRAGMA quick_check", [], |row| row.get(0))?;
+    let result: String = connection.query_row("PRAGMA quick_check", [], |row| row.get(0))?;
     Ok(result == "ok")
 }
 
