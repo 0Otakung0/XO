@@ -59,6 +59,37 @@ mod android {
             }
         }
 
+        fn delete_pending_track(&mut self) {
+            let Some(track_id) = self.ui_state.pending_delete_track_id.take() else {
+                return;
+            };
+
+            let result = self
+                .database
+                .as_ref()
+                .map(|database| xo_data::delete_track(database, &track_id));
+
+            match result {
+                Some(Ok(_)) => {
+                    if self.ui_state.editing_track_id.as_deref() == Some(track_id.as_str()) {
+                        self.ui_state.editing_track_id = None;
+                        self.ui_state.new_track_title.clear();
+                        self.ui_state.new_track_artist.clear();
+                    }
+                    self.ui_state.status_message = Some("Track deleted from your library.".into());
+                    self.refresh_tracks();
+                }
+                Some(Err(error)) => {
+                    log::error!("Could not delete XO track: {error}");
+                    self.ui_state.status_message = Some("Could not delete this track.".into());
+                }
+                None => {
+                    self.ui_state.status_message =
+                        Some("Local archive storage is unavailable on this device.".into());
+                }
+            }
+        }
+
         fn save_pending_track(&mut self) {
             let Some(track) = self.ui_state.pending_track.take() else {
                 return;
@@ -73,7 +104,8 @@ mod android {
                 Some(Ok(())) => {
                     self.ui_state.new_track_title.clear();
                     self.ui_state.new_track_artist.clear();
-                    self.ui_state.status_message = Some("Track added to your library.".into());
+                    self.ui_state.editing_track_id = None;
+                    self.ui_state.status_message = Some("Track saved to your library.".into());
                     self.refresh_tracks();
                 }
                 Some(Err(error)) => {
@@ -92,6 +124,7 @@ mod android {
         fn update(&mut self, ctx: &egui::Context, _frame: &mut eframe::Frame) {
             xo_ui::render(ctx, &mut self.ui_state);
             self.save_pending_track();
+            self.delete_pending_track();
         }
     }
 
