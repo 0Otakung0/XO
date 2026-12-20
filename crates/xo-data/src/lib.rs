@@ -201,7 +201,7 @@ fn row_to_track(
 }
 
 fn tuple_to_track(
-    value: (String, String, String, String, Option<String>),
+    value: (String, String, String, String, Option<String>, Option<String>),
 ) -> Result<Track, StorageError> {
     Ok(Track {
         id: value.0,
@@ -251,7 +251,7 @@ pub fn get_track(connection: &Connection, track_id: &str) -> Result<Option<Track
     }
 }
 
-/// Search track titles and artists. Wildcards in user input are treated literally.
+/// Search track titles, artists, and album/release titles. Wildcards in user input are literal.
 pub fn search_tracks(
     connection: &Connection,
     query: &str,
