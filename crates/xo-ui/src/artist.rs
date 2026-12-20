@@ -13,17 +13,61 @@ struct Release {
 }
 
 const RELEASES: &[Release] = &[
-    Release { title: "House of Balloons", year: 2011, kind: "Mixtape" },
-    Release { title: "Thursday", year: 2011, kind: "Mixtape" },
-    Release { title: "Echoes of Silence", year: 2011, kind: "Mixtape" },
-    Release { title: "Trilogy", year: 2012, kind: "Compilation" },
-    Release { title: "Kiss Land", year: 2013, kind: "Studio album" },
-    Release { title: "Beauty Behind the Madness", year: 2015, kind: "Studio album" },
-    Release { title: "Starboy", year: 2016, kind: "Studio album" },
-    Release { title: "My Dear Melancholy,", year: 2018, kind: "EP" },
-    Release { title: "After Hours", year: 2020, kind: "Studio album" },
-    Release { title: "Dawn FM", year: 2022, kind: "Studio album" },
-    Release { title: "Hurry Up Tomorrow", year: 2025, kind: "Studio album" },
+    Release {
+        title: "House of Balloons",
+        year: 2011,
+        kind: "Mixtape",
+    },
+    Release {
+        title: "Thursday",
+        year: 2011,
+        kind: "Mixtape",
+    },
+    Release {
+        title: "Echoes of Silence",
+        year: 2011,
+        kind: "Mixtape",
+    },
+    Release {
+        title: "Trilogy",
+        year: 2012,
+        kind: "Compilation",
+    },
+    Release {
+        title: "Kiss Land",
+        year: 2013,
+        kind: "Studio album",
+    },
+    Release {
+        title: "Beauty Behind the Madness",
+        year: 2015,
+        kind: "Studio album",
+    },
+    Release {
+        title: "Starboy",
+        year: 2016,
+        kind: "Studio album",
+    },
+    Release {
+        title: "My Dear Melancholy,",
+        year: 2018,
+        kind: "EP",
+    },
+    Release {
+        title: "After Hours",
+        year: 2020,
+        kind: "Studio album",
+    },
+    Release {
+        title: "Dawn FM",
+        year: 2022,
+        kind: "Studio album",
+    },
+    Release {
+        title: "Hurry Up Tomorrow",
+        year: 2025,
+        kind: "Studio album",
+    },
 ];
 
 pub fn render_artist_collection(ui: &mut egui::Ui, state: &mut UiState, theme: &Theme) {
@@ -76,9 +120,11 @@ pub fn render_artist_collection(ui: &mut egui::Ui, state: &mut UiState, theme: &
             });
             ui.add_space(8.0);
             ui.label(
-                RichText::new("ArtistGrid connection · metadata only · no audio or media links are imported")
-                    .size(10.0)
-                    .color(theme.secondary_text),
+                RichText::new(
+                    "ArtistGrid connection · metadata only · no audio or media links are imported",
+                )
+                .size(10.0)
+                .color(theme.secondary_text),
             );
         });
 
@@ -108,7 +154,14 @@ pub fn render_artist_collection(ui: &mut egui::Ui, state: &mut UiState, theme: &
                 state.artistgrid_refresh_requested = true;
             }
         }
-        if ui.button(if state.artistgrid_tracks.is_empty() { "Connect ArtistGrid" } else { "Refresh" }).clicked() {
+        if ui
+            .button(if state.artistgrid_tracks.is_empty() {
+                "Connect ArtistGrid"
+            } else {
+                "Refresh"
+            })
+            .clicked()
+        {
             state.artistgrid_refresh_requested = true;
         }
     });
@@ -271,8 +324,12 @@ mod tests {
     #[test]
     fn official_catalogue_contains_key_releases() {
         assert!(RELEASES.iter().any(|release| release.title == "Kiss Land"));
-        assert!(RELEASES.iter().any(|release| release.title == "After Hours"));
-        assert!(RELEASES.iter().any(|release| release.title == "Hurry Up Tomorrow"));
+        assert!(RELEASES
+            .iter()
+            .any(|release| release.title == "After Hours"));
+        assert!(RELEASES
+            .iter()
+            .any(|release| release.title == "Hurry Up Tomorrow"));
     }
 
     #[test]
