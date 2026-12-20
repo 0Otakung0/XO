@@ -29,7 +29,7 @@ target_sdk_version = 35
 
 [package.metadata.android.application]
 label = "XO"
-debuggable = true
+debuggable = false
 theme = "@android:style/Theme.DeviceDefault.NoActionBar"
 
 [package.metadata.android.application.activity]
