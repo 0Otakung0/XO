@@ -110,7 +110,12 @@ pub fn render_with_theme(ctx: &Context, state: &mut UiState, theme: &Theme) {
 }
 
 fn render_listen_now(ui: &mut egui::Ui, state: &UiState, theme: &Theme) {
-    page_heading(ui, "Listen Now", "Your music universe, in one place.", theme);
+    page_heading(
+        ui,
+        "Listen Now",
+        "Your music universe, in one place.",
+        theme,
+    );
     ui.add_space(20.0);
 
     Frame::new()
@@ -146,7 +151,11 @@ fn render_listen_now(ui: &mut egui::Ui, state: &UiState, theme: &Theme) {
     ui.add_space(24.0);
     section_heading(ui, "Recently Added", theme);
     if state.tracks.is_empty() {
-        empty_state(ui, "Your collection will appear here once you add music.", theme);
+        empty_state(
+            ui,
+            "Your collection will appear here once you add music.",
+            theme,
+        );
     } else {
         for track in state.tracks.iter().rev().take(3) {
             track_row(ui, track, theme);
@@ -164,7 +173,11 @@ fn render_library(ui: &mut egui::Ui, state: &mut UiState, theme: &Theme) {
         .corner_radius(egui::CornerRadius::same(16))
         .inner_margin(Margin::same(14))
         .show(ui, |ui| {
-            ui.label(RichText::new("Add a track").strong().color(theme.primary_text));
+            ui.label(
+                RichText::new("Add a track")
+                    .strong()
+                    .color(theme.primary_text),
+            );
             ui.add_space(8.0);
             ui.add(
                 TextEdit::singleline(&mut state.new_track_title)
@@ -206,7 +219,11 @@ fn render_library(ui: &mut egui::Ui, state: &mut UiState, theme: &Theme) {
     ui.add_space(18.0);
     section_heading(ui, &format!("All Tracks · {}", state.tracks.len()), theme);
     if state.tracks.is_empty() {
-        empty_state(ui, "Your library is empty. Add your first track above.", theme);
+        empty_state(
+            ui,
+            "Your library is empty. Add your first track above.",
+            theme,
+        );
     } else {
         egui::ScrollArea::vertical().show(ui, |ui| {
             for track in &state.tracks {
@@ -261,7 +278,12 @@ fn page_heading(ui: &mut egui::Ui, title: &str, subtitle: &str, theme: &Theme) {
 }
 
 fn section_heading(ui: &mut egui::Ui, title: &str, theme: &Theme) {
-    ui.label(RichText::new(title).size(19.0).strong().color(theme.primary_text));
+    ui.label(
+        RichText::new(title)
+            .size(19.0)
+            .strong()
+            .color(theme.primary_text),
+    );
     ui.add_space(8.0);
 }
 
