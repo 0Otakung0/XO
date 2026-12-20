@@ -28,11 +28,13 @@ Every source record carries a provider, URL, and rights basis. XO stores referen
 ## Current persistence boundary
 
 - `xo-core` owns the track and source domain models and validates required metadata.
-- `xo-data` owns SQLite schema creation and persistence. It supports track upsert, stable catalogue listing, ID lookup, title/artist search, source upsert, source listing, and cascading track deletion.
+- `xo-data` owns SQLite schema creation and persistence. It supports track upsert, stable catalogue listing, newest-first listing, ID lookup, title/artist search, source upsert, source listing, and cascading track deletion.
+- The UI supports adding and editing track title/artist metadata, with deletion requiring an explicit confirmation. The Android host persists those operations through `xo-data`.
+- The Library view remains alphabetical; the Listen Now recent section uses a separate newest-first query.
 - Search input is parameterized and SQL wildcard characters are escaped. Results are ordered consistently and capped to a bounded result count.
 - Source records are references only. The database layer does not download, cache, or mirror audio.
 
 ## Build verification
 
 - Linux CI runs formatting and tests for portable crates. The Android host is excluded from Linux tests because its windowing dependency is platform-specific.
-- Android native compilation is a separate validation target. A successful Rust/Linux CI run does not mean an APK has been produced or tested on a device.
+- Android native compilation is a separate validation target. An ARM64 APK was built and uploaded at commit `43fff52`; later UI/data changes still require a fresh build. A successful package build does not mean the APK has been installed or tested on a physical device.
