@@ -15,5 +15,5 @@ jobs:
           components: rustfmt
       - name: Format
         run: cargo fmt --all -- --check
-      - name: Test workspace
-        run: cargo test --workspace
+      - name: Test portable Rust crates
+        run: cargo test --workspace --exclude xo-android
