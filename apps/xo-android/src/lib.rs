@@ -57,6 +57,13 @@ mod android {
                     self.ui_state.status_message = Some("Could not load your library.".into());
                 }
             }
+
+            match xo_data::list_recent_tracks(database, 20) {
+                Ok(tracks) => self.ui_state.recent_tracks = tracks,
+                Err(error) => {
+                    log::error!("Could not load recent XO tracks: {error}");
+                }
+            }
         }
 
         fn delete_pending_track(&mut self) {
