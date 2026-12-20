@@ -644,6 +644,7 @@ fn render_source_manager(ui: &mut egui::Ui, state: &mut UiState, track_id: &str,
 
 fn source_license_label(license: SourceLicense) -> &'static str {
     match license {
+        SourceLicense::Unverified => "Unverified — review rights",
         SourceLicense::Official => "Official",
         SourceLicense::ArtistAuthorized => "Artist authorized",
         SourceLicense::PublicDomain => "Public domain",
@@ -652,8 +653,9 @@ fn source_license_label(license: SourceLicense) -> &'static str {
     }
 }
 
-fn source_license_options() -> [(SourceLicense, &'static str); 5] {
+fn source_license_options() -> [(SourceLicense, &'static str); 6] {
     [
+        (SourceLicense::Unverified, "Unverified — review rights"),
         (SourceLicense::Official, "Official"),
         (SourceLicense::ArtistAuthorized, "Artist authorized"),
         (SourceLicense::PublicDomain, "Public domain"),
@@ -699,6 +701,16 @@ mod tests {
             assert!(!label.is_empty());
             assert!(!release_kind_label(kind).is_empty());
         }
+    }
+
+    #[test]
+    fn source_rights_options_include_an_unverified_default() {
+        assert_eq!(UiState::default().new_source_license, SourceLicense::Unverified);
+        assert_eq!(source_license_options().len(), 6);
+        assert_eq!(
+            source_license_label(SourceLicense::Unverified),
+            "Unverified — review rights"
+        );
     }
 
     #[test]
