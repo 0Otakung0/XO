@@ -2,7 +2,7 @@
 
 use egui::{Color32, Context, Frame, Margin, RichText, Stroke, TextEdit};
 use std::time::{SystemTime, UNIX_EPOCH};
-use xo_core::{ReleaseKind, Track};
+use xo_core::{MediaSource, ReleaseKind, SourceLicense, Track};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Theme {
@@ -54,6 +54,16 @@ pub struct UiState {
     pub delete_confirmation: Option<Track>,
     pub pending_delete_track_id: Option<String>,
     pub status_message: Option<String>,
+    pub selected_source_track_id: Option<String>,
+    pub pending_source_track_id: Option<String>,
+    pub sources: Vec<MediaSource>,
+    pub new_source_label: String,
+    pub new_source_url: String,
+    pub new_source_provider: String,
+    pub new_source_license: SourceLicense,
+    pub new_source_attribution: String,
+    pub pending_source: Option<MediaSource>,
+    pub pending_delete_source_id: Option<String>,
 }
 
 pub fn render(ctx: &Context, state: &mut UiState) {
@@ -270,7 +280,8 @@ fn render_library(ui: &mut egui::Ui, state: &mut UiState, theme: &Theme) {
     } else {
         egui::ScrollArea::vertical().show(ui, |ui| {
             for track in state.tracks.clone() {
-                let (edit_clicked, delete_clicked) = track_row_with_actions(ui, &track, theme);
+                let (edit_clicked, delete_clicked, sources_clicked) =
+                    track_row_with_actions(ui, &track, theme);
                 if edit_clicked {
                     state.editing_track_id = Some(track.id.clone());
                     state.new_track_title = track.title.clone();
@@ -280,10 +291,20 @@ fn render_library(ui: &mut egui::Ui, state: &mut UiState, theme: &Theme) {
                     state.status_message = None;
                 }
                 if delete_clicked {
-                    state.delete_confirmation = Some(track);
+                    state.delete_confirmation = Some(track.clone());
+                }
+                if sources_clicked {
+                    state.selected_source_track_id = Some(track.id.clone());
+                    state.pending_source_track_id = Some(track.id.clone());
+                    state.sources.clear();
+                    state.status_message = None;
                 }
             }
         });
+    }
+
+    if let Some(track_id) = state.selected_source_track_id.clone() {
+        render_source_manager(ui, state, &track_id, theme);
     }
 
     if let Some(track) = state.delete_confirmation.clone() {
@@ -435,9 +456,14 @@ fn track_row(ui: &mut egui::Ui, track: &Track, theme: &Theme) {
     ui.add_space(6.0);
 }
 
-fn track_row_with_actions(ui: &mut egui::Ui, track: &Track, theme: &Theme) -> (bool, bool) {
+fn track_row_with_actions(
+    ui: &mut egui::Ui,
+    track: &Track,
+    theme: &Theme,
+) -> (bool, bool, bool) {
     let mut edit_clicked = false;
     let mut delete_clicked = false;
+    let mut sources_clicked = false;
     Frame::new()
         .fill(theme.surface)
         .corner_radius(egui::CornerRadius::same(12))
@@ -471,11 +497,170 @@ fn track_row_with_actions(ui: &mut egui::Ui, track: &Track, theme: &Theme) -> (b
                 ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                     delete_clicked = ui.small_button("Delete").clicked();
                     edit_clicked = ui.small_button("Edit").clicked();
+                    sources_clicked = ui.small_button("Sources").clicked();
                 });
             });
         });
     ui.add_space(6.0);
-    (edit_clicked, delete_clicked)
+    (edit_clicked, delete_clicked, sources_clicked)
+}
+
+fn render_source_manager(
+    ui: &mut egui::Ui,
+    state: &mut UiState,
+    track_id: &str,
+    theme: &Theme,
+) {
+    let track_name = state
+        .tracks
+        .iter()
+        .find(|track| track.id == track_id)
+        .map(|track| track.title.as_str())
+        .unwrap_or("Selected track");
+
+    ui.add_space(16.0);
+    Frame::new()
+        .fill(theme.surface)
+        .stroke(Stroke::new(1.0, theme.border))
+        .corner_radius(egui::CornerRadius::same(14))
+        .inner_margin(Margin::same(14))
+        .show(ui, |ui| {
+            ui.horizontal(|ui| {
+                ui.vertical(|ui| {
+                    ui.label(RichText::new("Source references").strong().color(theme.primary_text));
+                    ui.label(
+                        RichText::new(track_name)
+                            .size(11.0)
+                            .color(theme.secondary_text),
+                    );
+                });
+                ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                    if ui.small_button("Close").clicked() {
+                        state.selected_source_track_id = None;
+                        state.sources.clear();
+                    }
+                });
+            });
+            ui.add_space(10.0);
+
+            if state.sources.is_empty() {
+                ui.label(
+                    RichText::new("No saved references for this track yet.")
+                        .size(11.0)
+                        .color(theme.secondary_text),
+                );
+            } else {
+                for source in state.sources.clone() {
+                    ui.horizontal(|ui| {
+                        ui.vertical(|ui| {
+                            ui.label(
+                                RichText::new(&source.label)
+                                    .strong()
+                                    .color(theme.primary_text),
+                            );
+                            ui.label(
+                                RichText::new(format!(
+                                    "{} · {}",
+                                    source.provider,
+                                    source_license_label(source.license)
+                                ))
+                                .size(10.0)
+                                .color(theme.secondary_text),
+                            );
+                            ui.label(
+                                RichText::new(&source.url)
+                                    .size(10.0)
+                                    .color(theme.secondary_text),
+                            );
+                        });
+                        ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                            if ui.small_button("Remove").clicked() {
+                                state.pending_delete_source_id = Some(source.id.clone());
+                            }
+                        });
+                    });
+                    ui.separator();
+                }
+            }
+
+            ui.add_space(8.0);
+            ui.label(RichText::new("Add a source link").strong().color(theme.primary_text));
+            ui.add(
+                TextEdit::singleline(&mut state.new_source_label)
+                    .hint_text("Source name")
+                    .desired_width(f32::INFINITY),
+            );
+            ui.add(
+                TextEdit::singleline(&mut state.new_source_provider)
+                    .hint_text("Provider (e.g. official artist site)")
+                    .desired_width(f32::INFINITY),
+            );
+            ui.add(
+                TextEdit::singleline(&mut state.new_source_url)
+                    .hint_text("HTTPS URL")
+                    .desired_width(f32::INFINITY),
+            );
+            egui::ComboBox::from_label("Rights basis")
+                .selected_text(source_license_label(state.new_source_license))
+                .show_ui(ui, |ui| {
+                    for (license, label) in source_license_options() {
+                        ui.selectable_value(&mut state.new_source_license, license, label);
+                    }
+                });
+            ui.add(
+                TextEdit::singleline(&mut state.new_source_attribution)
+                    .hint_text("Attribution (optional)")
+                    .desired_width(f32::INFINITY),
+            );
+            if ui.button("Save source reference").clicked() {
+                if state.new_source_label.trim().is_empty()
+                    || state.new_source_provider.trim().is_empty()
+                    || state.new_source_url.trim().is_empty()
+                {
+                    state.status_message =
+                        Some("Enter a source name, provider, and HTTPS URL.".into());
+                } else if !state.new_source_url.trim().starts_with("https://") {
+                    state.status_message = Some("Source links must use HTTPS.".into());
+                } else {
+                    let timestamp = SystemTime::now()
+                        .duration_since(UNIX_EPOCH)
+                        .unwrap_or_default()
+                        .as_nanos();
+                    state.pending_source = Some(MediaSource {
+                        id: format!("source-{timestamp}"),
+                        track_id: track_id.to_owned(),
+                        label: state.new_source_label.trim().to_owned(),
+                        url: state.new_source_url.trim().to_owned(),
+                        provider: state.new_source_provider.trim().to_owned(),
+                        license: state.new_source_license,
+                        attribution: {
+                            let value = state.new_source_attribution.trim();
+                            (!value.is_empty()).then(|| value.to_owned())
+                        },
+                    });
+                }
+            }
+        });
+}
+
+fn source_license_label(license: SourceLicense) -> &'static str {
+    match license {
+        SourceLicense::Official => "Official",
+        SourceLicense::ArtistAuthorized => "Artist authorized",
+        SourceLicense::PublicDomain => "Public domain",
+        SourceLicense::CreativeCommons => "Creative Commons",
+        SourceLicense::PermissionGranted => "Permission granted",
+    }
+}
+
+fn source_license_options() -> [(SourceLicense, &'static str); 5] {
+    [
+        (SourceLicense::Official, "Official"),
+        (SourceLicense::ArtistAuthorized, "Artist authorized"),
+        (SourceLicense::PublicDomain, "Public domain"),
+        (SourceLicense::CreativeCommons, "Creative Commons"),
+        (SourceLicense::PermissionGranted, "Permission granted"),
+    ]
 }
 
 fn tab_button(
@@ -532,5 +717,8 @@ mod tests {
         assert!(state.pending_track.is_none());
         assert!(state.pending_delete_track_id.is_none());
         assert!(state.delete_confirmation.is_none());
+        assert!(state.sources.is_empty());
+        assert!(state.pending_source.is_none());
+        assert!(state.pending_delete_source_id.is_none());
     }
 }
