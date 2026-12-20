@@ -38,5 +38,5 @@ Every source record carries a provider, URL, and rights basis. XO stores referen
 
 ## Build verification
 
-- Linux CI runs formatting and tests for portable crates. On code commit `2ccbddda`, formatting passed and all 28 portable-crate tests passed (workflow run `50641741747`). The Android host is excluded from Linux tests because its windowing dependency is platform-specific.
-- Android native compilation is a separate validation target. The ARM64 APK built successfully from code commit `2ccbddda` and was uploaded as `XO-Android-ARM64` in workflow run `50641741761` (5,205,257 bytes). A successful package build does not mean the APK has been installed or tested on a physical device.
+- Linux CI runs formatting and tests for portable crates. On code commit `69bac245`, formatting passed and all 28 portable-crate tests passed (workflow run `50642022803`). The Android host is excluded from Linux tests because its windowing dependency is platform-specific.
+- Android native compilation is a separate validation target. The ARM64 APK built successfully from code commit `69bac245` and was uploaded as `XO-Android-ARM64` in workflow run `50642022780` (5,205,381 bytes). A successful package build does not mean the APK has been installed or tested on a physical device.
