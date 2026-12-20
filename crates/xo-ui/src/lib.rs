@@ -47,6 +47,9 @@ pub struct UiState {
     pub new_track_title: String,
     pub new_track_artist: String,
     pub pending_track: Option<Track>,
+    pub editing_track_id: Option<String>,
+    pub delete_confirmation: Option<Track>,
+    pub pending_delete_track_id: Option<String>,
     pub status_message: Option<String>,
 }
 
@@ -173,8 +176,13 @@ fn render_library(ui: &mut egui::Ui, state: &mut UiState, theme: &Theme) {
         .corner_radius(egui::CornerRadius::same(16))
         .inner_margin(Margin::same(14))
         .show(ui, |ui| {
+            let form_title = if state.editing_track_id.is_some() {
+                "Edit track"
+            } else {
+                "Add a track"
+            };
             ui.label(
-                RichText::new("Add a track")
+                RichText::new(form_title)
                     .strong()
                     .color(theme.primary_text),
             );
@@ -191,25 +199,45 @@ fn render_library(ui: &mut egui::Ui, state: &mut UiState, theme: &Theme) {
                     .desired_width(f32::INFINITY),
             );
             ui.add_space(8.0);
-            if ui.button("Add to Library").clicked() {
-                let title = state.new_track_title.trim();
-                let artist = state.new_track_artist.trim();
-                if title.is_empty() || artist.is_empty() {
-                    state.status_message = Some("Enter both a title and an artist.".into());
+            ui.horizontal(|ui| {
+                let action_label = if state.editing_track_id.is_some() {
+                    "Save changes"
                 } else {
-                    let timestamp = SystemTime::now()
-                        .duration_since(UNIX_EPOCH)
-                        .unwrap_or_default()
-                        .as_nanos();
-                    state.pending_track = Some(Track {
-                        id: format!("local-{timestamp}"),
-                        title: title.to_owned(),
-                        artist: artist.to_owned(),
-                        release_kind: ReleaseKind::Official,
-                        artwork_uri: None,
-                    });
+                    "Add to Library"
+                };
+                if ui.button(action_label).clicked() {
+                    let title = state.new_track_title.trim();
+                    let artist = state.new_track_artist.trim();
+                    if title.is_empty() || artist.is_empty() {
+                        state.status_message = Some("Enter both a title and an artist.".into());
+                    } else {
+                        let timestamp = SystemTime::now()
+                            .duration_since(UNIX_EPOCH)
+                            .unwrap_or_default()
+                            .as_nanos();
+                        let id = state
+                            .editing_track_id
+                            .clone()
+                            .unwrap_or_else(|| format!("local-{timestamp}"));
+                        let existing = state.tracks.iter().find(|track| track.id == id);
+                        state.pending_track = Some(Track {
+                            id,
+                            title: title.to_owned(),
+                            artist: artist.to_owned(),
+                            release_kind: existing
+                                .map(|track| track.release_kind)
+                                .unwrap_or(ReleaseKind::Official),
+                            artwork_uri: existing.and_then(|track| track.artwork_uri.clone()),
+                        });
+                    }
                 }
-            }
+                if state.editing_track_id.is_some() && ui.button("Cancel").clicked() {
+                    state.editing_track_id = None;
+                    state.new_track_title.clear();
+                    state.new_track_artist.clear();
+                    state.status_message = None;
+                }
+            });
             if let Some(message) = &state.status_message {
                 ui.add_space(6.0);
                 ui.label(RichText::new(message).size(11.0).color(theme.accent));
@@ -226,10 +254,43 @@ fn render_library(ui: &mut egui::Ui, state: &mut UiState, theme: &Theme) {
         );
     } else {
         egui::ScrollArea::vertical().show(ui, |ui| {
-            for track in &state.tracks {
-                track_row(ui, track, theme);
+            for track in state.tracks.clone() {
+                ui.horizontal(|ui| {
+                    if ui.small_button("Edit").clicked() {
+                        state.editing_track_id = Some(track.id.clone());
+                        state.new_track_title = track.title.clone();
+                        state.new_track_artist = track.artist.clone();
+                        state.status_message = None;
+                    }
+                    if ui.small_button("Delete").clicked() {
+                        state.delete_confirmation = Some(track.clone());
+                    }
+                });
+                track_row(ui, &track, theme);
             }
         });
+    }
+
+    if let Some(track) = state.delete_confirmation.clone() {
+        ui.add_space(12.0);
+        Frame::new()
+            .fill(theme.surface)
+            .stroke(Stroke::new(1.0, theme.border))
+            .corner_radius(egui::CornerRadius::same(12))
+            .inner_margin(Margin::same(14))
+            .show(ui, |ui| {
+                ui.label(RichText::new(format!(\"Delete {}?\", track.title)).strong());
+                ui.label(\"This removes the track and its saved source references from this device.\");
+                ui.horizontal(|ui| {
+                    if ui.button(\"Keep track\").clicked() {
+                        state.delete_confirmation = None;
+                    }
+                    if ui.button(\"Delete permanently\").clicked() {
+                        state.pending_delete_track_id = Some(track.id.clone());
+                        state.delete_confirmation = None;
+                    }
+                });
+            });
     }
 }
 
@@ -375,5 +436,7 @@ mod tests {
         let state = UiState::default();
         assert!(state.tracks.is_empty());
         assert!(state.pending_track.is_none());
+        assert!(state.pending_delete_track_id.is_none());
+        assert!(state.delete_confirmation.is_none());
     }
 }
