@@ -1,10 +1,24 @@
 # XO Android host
 
-Reserved for Android lifecycle, permissions, packaging, and native entry point.
+This crate is the native Android entry point for XO.
 
-The Rust workspace currently contains:
-- xo-core: domain models and source validation.
-- xo-data: SQLite persistence.
-- xo-ui: reusable egui presentation components.
+## Current implementation
 
-Next milestone: add the Gradle project, Android manifest, Rust Android target configuration, and Activity/native entry point. Keep platform lifecycle in this layer; domain and design-system logic remain in the shared crates.
+- Rust `cdylib` library target.
+- `eframe` / `egui` Android NativeActivity host.
+- Reuses the shared `xo-ui` presentation crate.
+- Android package ID: `com.otakung0.xo`.
+- Initial target: `aarch64-linux-android` (ARM64).
+- Minimum Android API: 23.
+
+Android-only windowing and logging dependencies are target-scoped so the regular Linux CI can still test the shared Rust workspace.
+
+## Build requirements
+
+A real APK build requires the Android SDK, Android NDK, and the Rust `aarch64-linux-android` target. The project has not yet produced or device-tested an APK.
+
+The app manifest metadata is configured for a NativeActivity entry point and the `xo_android` shared library. Once the Android toolchain is installed, use an Android Rust packaging tool to build the `xo-android` library for ARM64.
+
+## Boundaries
+
+The Android host owns lifecycle and window integration. Domain rules remain in `xo-core`, persistence remains in `xo-data`, and reusable presentation remains in `xo-ui`.
