@@ -76,8 +76,7 @@ mod android {
                 Ok(sources) => self.ui_state.sources = sources,
                 Err(error) => {
                     log::error!("Could not load XO source references: {error}");
-                    self.ui_state.status_message =
-                        Some("Could not load source references.".into());
+                    self.ui_state.status_message = Some("Could not load source references.".into());
                 }
             }
         }
@@ -99,8 +98,7 @@ mod android {
                     self.ui_state.new_source_provider.clear();
                     self.ui_state.new_source_attribution.clear();
                     self.ui_state.new_source_license = Default::default();
-                    self.ui_state.status_message =
-                        Some("Source reference saved.".into());
+                    self.ui_state.status_message = Some("Source reference saved.".into());
                     self.refresh_sources(&track_id);
                 }
                 Some(Err(error)) => {
@@ -156,8 +154,7 @@ mod android {
 
             match result {
                 Some(Ok(_)) => {
-                    if self.ui_state.selected_source_track_id.as_deref()
-                        == Some(track_id.as_str())
+                    if self.ui_state.selected_source_track_id.as_deref() == Some(track_id.as_str())
                     {
                         self.ui_state.selected_source_track_id = None;
                         self.ui_state.sources.clear();
