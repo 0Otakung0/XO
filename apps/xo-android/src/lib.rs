@@ -82,6 +82,8 @@ mod android {
                         self.ui_state.editing_track_id = None;
                         self.ui_state.new_track_title.clear();
                         self.ui_state.new_track_artist.clear();
+                        self.ui_state.new_track_artwork_uri.clear();
+                        self.ui_state.new_track_release_kind = xo_core::ReleaseKind::Official;
                     }
                     self.ui_state.status_message = Some("Track deleted from your library.".into());
                     self.refresh_tracks();
@@ -111,6 +113,8 @@ mod android {
                 Some(Ok(())) => {
                     self.ui_state.new_track_title.clear();
                     self.ui_state.new_track_artist.clear();
+                    self.ui_state.new_track_artwork_uri.clear();
+                    self.ui_state.new_track_release_kind = xo_core::ReleaseKind::Official;
                     self.ui_state.editing_track_id = None;
                     self.ui_state.status_message = Some("Track saved to your library.".into());
                     self.refresh_tracks();
