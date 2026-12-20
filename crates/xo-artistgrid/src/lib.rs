@@ -159,8 +159,7 @@ fn clean_optional(value: Option<&serde_json::Value>) -> Option<String> {
 
 fn track_from_json(value: &serde_json::Value, era: &str) -> Option<ArtistGridTrack> {
     let name = value.get("name")?;
-    let title = clean_optional(name.get("title"))
-        .or_else(|| clean_optional(name.get("raw")))?;
+    let title = clean_optional(name.get("title")).or_else(|| clean_optional(name.get("raw")))?;
     Some(ArtistGridTrack {
         title,
         era: if era.is_empty() {
@@ -236,7 +235,9 @@ fn fetch_tracker_payload(
 }
 
 /// Fetch The Weeknd's public ArtistGrid tracker metadata without importing media URLs.
-pub fn fetch_weeknd_tracker(selected_tab: Option<&str>) -> Result<ArtistGridSnapshot, ArtistGridError> {
+pub fn fetch_weeknd_tracker(
+    selected_tab: Option<&str>,
+) -> Result<ArtistGridSnapshot, ArtistGridError> {
     let agent = http_agent();
     let tracker_id = resolve_weeknd_tracker_id(&agent)?;
     let base_payload: serde_json::Value =
@@ -309,7 +310,9 @@ mod tests {
             Some("abc123".into())
         );
         assert_eq!(
-            extract_tracker_id("https://docs.google.com/spreadsheets/d/1Abcdefghijklmnopqrstu/edit"),
+            extract_tracker_id(
+                "https://docs.google.com/spreadsheets/d/1Abcdefghijklmnopqrstu/edit"
+            ),
             Some("1Abcdefghijklmnopqrstu".into())
         );
         assert_eq!(extract_tracker_id("not a tracker"), None);
