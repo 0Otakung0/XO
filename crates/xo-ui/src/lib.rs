@@ -456,11 +456,7 @@ fn track_row(ui: &mut egui::Ui, track: &Track, theme: &Theme) {
     ui.add_space(6.0);
 }
 
-fn track_row_with_actions(
-    ui: &mut egui::Ui,
-    track: &Track,
-    theme: &Theme,
-) -> (bool, bool, bool) {
+fn track_row_with_actions(ui: &mut egui::Ui, track: &Track, theme: &Theme) -> (bool, bool, bool) {
     let mut edit_clicked = false;
     let mut delete_clicked = false;
     let mut sources_clicked = false;
@@ -505,12 +501,7 @@ fn track_row_with_actions(
     (edit_clicked, delete_clicked, sources_clicked)
 }
 
-fn render_source_manager(
-    ui: &mut egui::Ui,
-    state: &mut UiState,
-    track_id: &str,
-    theme: &Theme,
-) {
+fn render_source_manager(ui: &mut egui::Ui, state: &mut UiState, track_id: &str, theme: &Theme) {
     let track_name = state
         .tracks
         .iter()
@@ -527,7 +518,11 @@ fn render_source_manager(
         .show(ui, |ui| {
             ui.horizontal(|ui| {
                 ui.vertical(|ui| {
-                    ui.label(RichText::new("Source references").strong().color(theme.primary_text));
+                    ui.label(
+                        RichText::new("Source references")
+                            .strong()
+                            .color(theme.primary_text),
+                    );
                     ui.label(
                         RichText::new(track_name)
                             .size(11.0)
@@ -584,7 +579,11 @@ fn render_source_manager(
             }
 
             ui.add_space(8.0);
-            ui.label(RichText::new("Add a source link").strong().color(theme.primary_text));
+            ui.label(
+                RichText::new("Add a source link")
+                    .strong()
+                    .color(theme.primary_text),
+            );
             ui.add(
                 TextEdit::singleline(&mut state.new_source_label)
                     .hint_text("Source name")
