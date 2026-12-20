@@ -449,20 +449,36 @@ mod tests {
     #[test]
     fn external_metadata_cache_round_trips_and_updates() {
         let connection = open_in_memory().unwrap();
-        save_external_cache(&connection, "artistgrid", "the-weeknd", r#"{"tracks":[]}"#, 100).unwrap();
+        save_external_cache(
+            &connection,
+            "artistgrid",
+            "the-weeknd",
+            r#"{"tracks":[]}"#,
+            100,
+        )
+        .unwrap();
         let cached = load_external_cache(&connection, "artistgrid", "the-weeknd")
             .unwrap()
             .unwrap();
         assert_eq!(cached.payload, r#"{"tracks":[]}"#);
         assert_eq!(cached.fetched_at, 100);
 
-        save_external_cache(&connection, "artistgrid", "the-weeknd", r#"{"tracks":[1]}"#, 200).unwrap();
+        save_external_cache(
+            &connection,
+            "artistgrid",
+            "the-weeknd",
+            r#"{"tracks":[1]}"#,
+            200,
+        )
+        .unwrap();
         let updated = load_external_cache(&connection, "artistgrid", "the-weeknd")
             .unwrap()
             .unwrap();
         assert_eq!(updated.payload, r#"{"tracks":[1]}"#);
         assert_eq!(updated.fetched_at, 200);
-        assert!(load_external_cache(&connection, "other", "the-weeknd").unwrap().is_none());
+        assert!(load_external_cache(&connection, "other", "the-weeknd")
+            .unwrap()
+            .is_none());
     }
 
     #[test]
