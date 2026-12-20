@@ -5,6 +5,8 @@ use std::collections::BTreeMap;
 use std::time::{SystemTime, UNIX_EPOCH};
 use xo_core::{MediaSource, ReleaseKind, SourceLicense, Track};
 
+mod artist;
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Theme {
     pub background: Color32,
@@ -179,6 +181,9 @@ fn render_listen_now(ui: &mut egui::Ui, state: &UiState, theme: &Theme) {
             track_row(ui, track, theme);
         }
     }
+
+
+    artist::render_artist_collection(ui, theme);
 }
 
 fn render_library(ui: &mut egui::Ui, state: &mut UiState, theme: &Theme) {
