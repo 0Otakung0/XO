@@ -17,6 +17,7 @@ pub enum ReleaseKind {
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum SourceLicense {
     #[default]
+    Unverified,
     Official,
     ArtistAuthorized,
     PublicDomain,
