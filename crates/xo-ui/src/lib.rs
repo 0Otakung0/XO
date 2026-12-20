@@ -515,8 +515,8 @@ fn render_source_manager(
         .tracks
         .iter()
         .find(|track| track.id == track_id)
-        .map(|track| track.title.as_str())
-        .unwrap_or("Selected track");
+        .map(|track| track.title.clone())
+        .unwrap_or_else(|| "Selected track".to_owned());
 
     ui.add_space(16.0);
     Frame::new()
