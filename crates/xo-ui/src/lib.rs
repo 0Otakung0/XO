@@ -84,7 +84,7 @@ pub fn render_with_theme(ctx: &Context, state: &mut UiState, theme: &Theme) {
 
             Frame::new()
                 .fill(theme.surface)
-                .stroke(Stroke::new(1.0, theme.border))
+                .stroke(Stroke::new(1.0_f32, theme.border))
                 .corner_radius(egui::CornerRadius::same(18))
                 .inner_margin(Margin::same(18))
                 .show(ui, |ui| {
