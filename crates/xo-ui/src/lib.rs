@@ -117,12 +117,10 @@ pub fn render_with_theme(ctx: &Context, state: &mut UiState, theme: &Theme) {
             });
             ui.add_space(20.0);
 
-            egui::ScrollArea::vertical().show(ui, |ui| {
-                match state.selected_tab {
-                    LibraryTab::ListenNow => render_listen_now(ui, state, theme),
-                    LibraryTab::Library => render_library(ui, state, theme),
-                    LibraryTab::Search => render_search(ui, state, theme),
-                }
+            egui::ScrollArea::vertical().show(ui, |ui| match state.selected_tab {
+                LibraryTab::ListenNow => render_listen_now(ui, state, theme),
+                LibraryTab::Library => render_library(ui, state, theme),
+                LibraryTab::Search => render_search(ui, state, theme),
             });
         });
 }
