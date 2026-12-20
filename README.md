@@ -1,34 +1,23 @@
 # XO
 
-A personal, Android-first music archive for cataloguing The Weeknd-related releases and authorized media sources.
+A personal, Android-first music archive for organizing The Weeknd-related music and authorized media sources.
 
 ## Product direction
-
-- Apple Music-inspired dark interface: calm typography, generous artwork space, subtle surfaces.
-- Rust-first architecture with a UI layer separated from domain and persistence.
-- Personal library for official releases, artist-authorized demos/previews, live performances, remixes, interviews, and other lawfully accessible material.
-- Source records store attribution and links; XO does not bypass access controls, download restricted files, or index unauthorized leaks.
+- Apple Music-inspired dark UI with artwork-led layouts and restrained premium styling.
+- Rust-first, modular architecture with presentation separated from domain and persistence.
+- Personal catalogue for official releases, authorized demos/previews, live performances, remixes, interviews, and licensed archive material.
+- Source metadata keeps attribution and original links; XO does not bypass access controls or retrieve unauthorized files.
 
 ## Workspace
-
-- `crates/xo-core`: domain models and source-policy validation.
-- `crates/xo-data`: SQLite schema and persistence boundary.
-- `crates/xo-ui`: reusable egui presentation components.
-- `apps/xo-android`: Android application shell (next implementation stage).
+- crates/xo-core — domain models and source-policy validation.
+- crates/xo-data — SQLite persistence boundary.
+- crates/xo-ui — reusable egui presentation components.
+- apps/xo-android — Android host and packaging (next milestone).
 
 ## Development
+Install stable Rust, then run cargo test --workspace and cargo fmt --all -- --check.
 
-Install a stable Rust toolchain, then run:
-
-```sh
-cargo test --workspace
-cargo fmt --all -- --check
-```
-
-## Source policy
-
-Only add sources that are official, artist-authorized, public-domain, Creative Commons-compatible, or otherwise lawfully accessible with permission. A URL is metadata, not a copy of the media. Respect each provider's terms and attribution requirements.
+See docs/ARCHITECTURE.md for module boundaries and UI principles.
 
 ## Status
-
-Foundation scaffold. Android packaging, playback integration, and the full library workflow are not implemented yet.
+Initial Rust foundation. Android packaging, playback, artwork management, and full library workflows are planned next.
