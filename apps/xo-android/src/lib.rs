@@ -95,8 +95,10 @@ mod android {
             self.ui_state.artistgrid_last_updated = snapshot
                 .last_updated_unix
                 .map(|value| format!("Unix timestamp {value}"));
-            self.ui_state.artistgrid_status =
-                format!("Loaded {} metadata entries.", self.ui_state.artistgrid_tracks.len());
+            self.ui_state.artistgrid_status = format!(
+                "Loaded {} metadata entries.",
+                self.ui_state.artistgrid_tracks.len()
+            );
         }
 
         fn start_artistgrid_refresh(&mut self, ctx: &egui::Context) {
@@ -109,9 +111,11 @@ mod android {
             self.artistgrid_receiver = Some(receiver);
             self.ui_state.artistgrid_status = "Connecting to ArtistGrid…".into();
             std::thread::spawn(move || {
-                let result = xo_artistgrid::fetch_weeknd_tracker(
-                    if selected_tab.is_empty() { None } else { Some(selected_tab.as_str()) },
-                )
+                let result = xo_artistgrid::fetch_weeknd_tracker(if selected_tab.is_empty() {
+                    None
+                } else {
+                    Some(selected_tab.as_str())
+                })
                 .map_err(|error| error.to_string());
                 let _ = sender.send(result);
             });
@@ -143,7 +147,8 @@ mod android {
                                 let fetched_at = SystemTime::now()
                                     .duration_since(UNIX_EPOCH)
                                     .unwrap_or_default()
-                                    .as_secs() as i64;
+                                    .as_secs()
+                                    as i64;
                                 if let Err(error) = xo_data::save_external_cache(
                                     database,
                                     "artistgrid",
