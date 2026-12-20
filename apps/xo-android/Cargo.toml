@@ -11,6 +11,7 @@ crate-type = ["cdylib", "lib"]
 [dependencies]
 xo-ui = { path = "../../crates/xo-ui" }
 xo-data = { path = "../../crates/xo-data" }
+xo-artistgrid = { path = "../../crates/xo-artistgrid" }
 
 [target.'cfg(target_os = "android")'.dependencies]
 eframe = { version = "0.31.1", default-features = false, features = ["default_fonts", "glow", "android-native-activity"] }
@@ -46,3 +47,6 @@ categories = ["android.intent.category.LAUNCHER"]
 [[package.metadata.android.application.activity.meta_data]]
 name = "android.app.lib_name"
 value = "xo_android"
+
+[[package.metadata.android.uses_permission]]
+name = "android.permission.INTERNET"
