@@ -8,7 +8,7 @@ use xo_core::{MediaSource, ReleaseKind, SourceLicense, SourceValidationError, Tr
 /// An open connection to the user's local XO archive.
 pub type Database = Connection;
 
-const SCHEMA_VERSION: i32 = 1;
+const SCHEMA_VERSION: i32 = 2;
 
 const SCHEMA: &str = r#"
 PRAGMA foreign_keys = ON;
@@ -57,6 +57,9 @@ pub fn initialize(connection: &Connection) -> SqliteResult<()> {
     }
 
     connection.execute_batch(SCHEMA)?;
+    if current_version < 2 {
+        connection.execute_batch("ALTER TABLE tracks ADD COLUMN release_title TEXT;")?;
+    }
     connection.pragma_update(None, "user_version", SCHEMA_VERSION)?;
     Ok(())
 }
@@ -109,19 +112,21 @@ fn source_license_name(license: SourceLicense) -> &'static str {
 pub fn save_track(connection: &Connection, track: &Track) -> Result<(), StorageError> {
     track.validate()?;
     connection.execute(
-        "INSERT INTO tracks (id, title, artist, release_kind, artwork_uri)
-         VALUES (?1, ?2, ?3, ?4, ?5)
+        "INSERT INTO tracks (id, title, artist, release_kind, artwork_uri, release_title)
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6)
          ON CONFLICT(id) DO UPDATE SET
             title = excluded.title,
             artist = excluded.artist,
             release_kind = excluded.release_kind,
-            artwork_uri = excluded.artwork_uri",
+            artwork_uri = excluded.artwork_uri,
+            release_title = excluded.release_title",
         params![
             track.id,
             track.title,
             track.artist,
             release_kind_name(track.release_kind),
-            track.artwork_uri
+            track.artwork_uri,
+            track.release_title
         ],
     )?;
     Ok(())
@@ -177,13 +182,14 @@ fn parse_release_kind(value: String) -> Result<ReleaseKind, StorageError> {
 
 fn row_to_track(
     row: &rusqlite::Row<'_>,
-) -> SqliteResult<(String, String, String, String, Option<String>)> {
+) -> SqliteResult<(String, String, String, String, Option<String>, Option<String>)> {
     Ok((
         row.get(0)?,
         row.get(1)?,
         row.get(2)?,
         row.get(3)?,
         row.get(4)?,
+        row.get(5)?,
     ))
 }
 
@@ -196,13 +202,14 @@ fn tuple_to_track(
         artist: value.2,
         release_kind: parse_release_kind(value.3)?,
         artwork_uri: value.4,
+        release_title: value.5,
     })
 }
 
 /// Return the complete catalogue in stable artist/title order.
 pub fn list_tracks(connection: &Connection) -> Result<Vec<Track>, StorageError> {
     let mut statement = connection.prepare(
-        "SELECT id, title, artist, release_kind, artwork_uri FROM tracks ORDER BY artist COLLATE NOCASE, title COLLATE NOCASE, id",
+        "SELECT id, title, artist, release_kind, artwork_uri, release_title FROM tracks ORDER BY artist COLLATE NOCASE, title COLLATE NOCASE, id",
     )?;
     let rows = statement.query_map([], row_to_track)?;
     let mut tracks = Vec::new();
@@ -215,7 +222,7 @@ pub fn list_tracks(connection: &Connection) -> Result<Vec<Track>, StorageError> 
 /// Return the most recently inserted tracks, newest first.
 pub fn list_recent_tracks(connection: &Connection, limit: u32) -> Result<Vec<Track>, StorageError> {
     let mut statement = connection.prepare(
-        "SELECT id, title, artist, release_kind, artwork_uri
+        "SELECT id, title, artist, release_kind, artwork_uri, release_title
          FROM tracks ORDER BY rowid DESC LIMIT ?1",
     )?;
     let rows = statement.query_map([limit.clamp(1, 200)], row_to_track)?;
@@ -229,7 +236,7 @@ pub fn list_recent_tracks(connection: &Connection, limit: u32) -> Result<Vec<Tra
 /// Find a track by its stable identifier.
 pub fn get_track(connection: &Connection, track_id: &str) -> Result<Option<Track>, StorageError> {
     let mut statement = connection
-        .prepare("SELECT id, title, artist, release_kind, artwork_uri FROM tracks WHERE id = ?1")?;
+        .prepare("SELECT id, title, artist, release_kind, artwork_uri, release_title FROM tracks WHERE id = ?1")?;
     let mut rows = statement.query([track_id])?;
     match rows.next()? {
         Some(row) => Ok(Some(tuple_to_track(row_to_track(row)?)?)),
@@ -250,7 +257,7 @@ pub fn search_tracks(
         .replace('_', "\\_");
     let pattern = format!("%{escaped}%");
     let mut statement = connection.prepare(
-        "SELECT id, title, artist, release_kind, artwork_uri
+        "SELECT id, title, artist, release_kind, artwork_uri, release_title
          FROM tracks
          WHERE title LIKE ?1 ESCAPE '\\' COLLATE NOCASE
             OR artist LIKE ?1 ESCAPE '\\' COLLATE NOCASE
@@ -329,6 +336,7 @@ mod tests {
             artist: "The Weeknd".into(),
             release_kind: ReleaseKind::Official,
             artwork_uri: None,
+            release_title: None,
         }
     }
 
@@ -364,7 +372,35 @@ mod tests {
             .pragma_query_value(None, "user_version", |row| row.get(0))
             .unwrap();
         assert_eq!(version, SCHEMA_VERSION);
+        let column_count: i64 = connection.query_row(
+            "SELECT COUNT(*) FROM pragma_table_info('tracks') WHERE name = 'release_title'",
+            [], |row| row.get(0)
+        ).unwrap();
+        assert_eq!(column_count, 1);
         assert!(verify_integrity(&connection).unwrap());
+    }
+
+
+    #[test]
+    fn migrates_version_one_database_and_preserves_existing_tracks() {
+        let connection = Connection::open_in_memory().unwrap();
+        connection.execute_batch(
+            "CREATE TABLE tracks (
+                id TEXT PRIMARY KEY NOT NULL,
+                title TEXT NOT NULL,
+                artist TEXT NOT NULL,
+                release_kind TEXT NOT NULL,
+                artwork_uri TEXT
+            );
+            INSERT INTO tracks VALUES ('legacy-1', 'Legacy Song', 'Legacy Artist', 'official', NULL);
+            PRAGMA user_version = 1;"
+        ).unwrap();
+        initialize(&connection).unwrap();
+        let track = get_track(&connection, "legacy-1").unwrap().unwrap();
+        assert_eq!(track.title, "Legacy Song");
+        assert_eq!(track.release_title, None);
+        let version: i32 = connection.pragma_query_value(None, "user_version", |row| row.get(0)).unwrap();
+        assert_eq!(version, 2);
     }
 
     #[test]
@@ -401,6 +437,17 @@ mod tests {
             Some(sample_track())
         );
         assert_eq!(get_track(&connection, "missing").unwrap(), None);
+    }
+
+
+    #[test]
+    fn release_title_round_trips_with_track_metadata() {
+        let connection = open_in_memory().unwrap();
+        let mut track = sample_track();
+        track.release_title = Some("After Hours".into());
+        save_track(&connection, &track).unwrap();
+        assert_eq!(get_track(&connection, "track-1").unwrap(), Some(track.clone()));
+        assert_eq!(list_tracks(&connection).unwrap(), vec![track]);
     }
 
     #[test]
