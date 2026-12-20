@@ -190,6 +190,23 @@ pub fn list_tracks(connection: &Connection) -> Result<Vec<Track>, StorageError> 
     Ok(tracks)
 }
 
+/// Return the most recently inserted tracks, newest first.
+pub fn list_recent_tracks(
+    connection: &Connection,
+    limit: u32,
+) -> Result<Vec<Track>, StorageError> {
+    let mut statement = connection.prepare(
+        "SELECT id, title, artist, release_kind, artwork_uri
+         FROM tracks ORDER BY rowid DESC LIMIT ?1",
+    )?;
+    let rows = statement.query_map([limit.clamp(1, 200)], row_to_track)?;
+    let mut tracks = Vec::new();
+    for row in rows {
+        tracks.push(tuple_to_track(row?)?);
+    }
+    Ok(tracks)
+}
+
 /// Find a track by its stable identifier.
 pub fn get_track(connection: &Connection, track_id: &str) -> Result<Option<Track>, StorageError> {
     let mut statement = connection
@@ -345,6 +362,21 @@ mod tests {
             Some(sample_track())
         );
         assert_eq!(get_track(&connection, "missing").unwrap(), None);
+    }
+
+    #[test]
+    fn lists_recent_tracks_newest_first() {
+        let connection = open_in_memory().unwrap();
+        let first = sample_track();
+        let mut second = sample_track();
+        second.id = "track-2".into();
+        second.title = "After Hours".into();
+        save_track(&connection, &first).unwrap();
+        save_track(&connection, &second).unwrap();
+
+        let recent = list_recent_tracks(&connection, 10).unwrap();
+        assert_eq!(recent[0].id, "track-2");
+        assert_eq!(recent[1].id, "track-1");
     }
 
     #[test]
