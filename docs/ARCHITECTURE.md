@@ -30,7 +30,7 @@ Every source record carries a provider, URL, and rights basis. XO stores referen
 - `xo-core` owns the track and source domain models and validates required metadata.
 - `xo-data` owns SQLite schema creation and persistence. It supports track upsert, stable catalogue listing, newest-first listing, ID lookup, title/artist search, source upsert, source listing, and cascading track deletion.
 - The UI supports adding and editing track title, artist, release kind, and an optional artwork reference URI. The URI is stored as metadata only; artwork import and rendering are not implemented yet.
-- The Library includes a per-track source-reference manager. It stores provider, HTTPS URL, attribution, and rights basis; users can remove individual references without deleting the track.
+- The Library includes a per-track source-reference manager. It stores provider, HTTPS URL, attribution, and rights basis; users can remove individual references without deleting the track. New references default to `Unverified — review rights` so the UI never assumes a link is authorized.
 - Track deletion requires an explicit confirmation. The Android host persists add, edit, and delete operations through `xo-data`.
 - The Library view remains alphabetical; the Listen Now recent section uses a separate newest-first query.
 - Search input is parameterized and SQL wildcard characters are escaped. Results are ordered consistently and capped to a bounded result count.
