@@ -11,12 +11,11 @@ pub struct XoAppState {
 mod android {
     use super::UiState;
     use eframe::egui;
-    use rusqlite::Connection;
     use std::path::PathBuf;
 
     struct AndroidXoApp {
         ui_state: UiState,
-        database: Option<Connection>,
+        database: Option<xo_data::Database>,
     }
 
     impl AndroidXoApp {
