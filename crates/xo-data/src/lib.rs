@@ -43,13 +43,13 @@ CREATE TABLE IF NOT EXISTS external_cache (
 );
 "#;
 
-#[derive(Debug, Error)]
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ExternalCacheEntry {
     pub payload: String,
     pub fetched_at: i64,
 }
 
+#[derive(Debug, Error)]
 pub enum StorageError {
     #[error("database operation failed: {0}")]
     Database(#[from] rusqlite::Error),
