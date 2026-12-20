@@ -1,6 +1,7 @@
 //! SQLite persistence boundary for XO.
 
 use rusqlite::{params, Connection, Result as SqliteResult};
+use std::{path::Path, time::Duration};
 use thiserror::Error;
 use xo_core::{MediaSource, ReleaseKind, SourceLicense, SourceValidationError, Track};
 
@@ -47,10 +48,19 @@ pub fn initialize(connection: &Connection) -> SqliteResult<()> {
     connection.execute_batch(SCHEMA)
 }
 
-pub fn open_in_memory() -> SqliteResult<Connection> {
-    let connection = Connection::open_in_memory()?;
+fn configure_connection(connection: Connection) -> SqliteResult<Connection> {
+    connection.busy_timeout(Duration::from_secs(5))?;
     initialize(&connection)?;
     Ok(connection)
+}
+
+/// Open or create the user's persistent archive database.
+pub fn open_database(path: impl AsRef<Path>) -> SqliteResult<Connection> {
+    configure_connection(Connection::open(path)?)
+}
+
+pub fn open_in_memory() -> SqliteResult<Connection> {
+    configure_connection(Connection::open_in_memory()?)
 }
 
 fn release_kind_name(kind: ReleaseKind) -> &'static str {
