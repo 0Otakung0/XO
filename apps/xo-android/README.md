@@ -22,10 +22,10 @@ A real APK build requires the Android SDK, Android NDK, and the Rust `aarch64-li
 The app manifest metadata is configured for a NativeActivity entry point and the `xo_android` shared library. The repository's Android Actions workflow installs the SDK/NDK, installs `cargo-apk`, and runs:
 
 ```sh
-cargo apk build --package xo-android --target aarch64-linux-android --lib
+cargo apk build --release --package xo-android --target aarch64-linux-android --lib
 ```
 
-The workflow uploads the APK as a build artifact when packaging succeeds.
+The workflow uses the optimized workspace release profile and uploads a non-debuggable APK as a build artifact when packaging succeeds.
 
 ## Boundaries
 
