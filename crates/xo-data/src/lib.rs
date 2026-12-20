@@ -8,6 +8,8 @@ use xo_core::{MediaSource, ReleaseKind, SourceLicense, SourceValidationError, Tr
 /// An open connection to the user's local XO archive.
 pub type Database = Connection;
 
+const SCHEMA_VERSION: i32 = 1;
+
 const SCHEMA: &str = r#"
 PRAGMA foreign_keys = ON;
 
@@ -48,7 +50,22 @@ pub enum StorageError {
 }
 
 pub fn initialize(connection: &Connection) -> SqliteResult<()> {
-    connection.execute_batch(SCHEMA)
+    let current_version: i32 =
+        connection.pragma_query_value(None, "user_version", |row| row.get(0))?;
+    if current_version > SCHEMA_VERSION {
+        return Err(rusqlite::Error::InvalidQuery);
+    }
+
+    connection.execute_batch(SCHEMA)?;
+    connection.pragma_update(None, "user_version", SCHEMA_VERSION)?;
+    Ok(())
+}
+
+/// Run SQLite's lightweight integrity check for the local archive.
+pub fn verify_integrity(connection: &Connection) -> SqliteResult<bool> {
+    let result: String =
+        connection.query_row("PRAGMA quick_check", [], |row| row.get(0))?;
+    Ok(result == "ok")
 }
 
 fn configure_connection(connection: Connection) -> SqliteResult<Connection> {
@@ -339,6 +356,25 @@ mod tests {
             )
             .expect("schema query should work");
         assert_eq!(count, 2);
+    }
+
+    #[test]
+    fn initializes_versioned_schema_and_passes_integrity_check() {
+        let connection = open_in_memory().unwrap();
+        let version: i32 = connection
+            .pragma_query_value(None, "user_version", |row| row.get(0))
+            .unwrap();
+        assert_eq!(version, SCHEMA_VERSION);
+        assert!(verify_integrity(&connection).unwrap());
+    }
+
+    #[test]
+    fn refuses_to_open_a_database_from_a_newer_schema_version() {
+        let connection = Connection::open_in_memory().unwrap();
+        connection
+            .pragma_update(None, "user_version", SCHEMA_VERSION + 1)
+            .unwrap();
+        assert!(initialize(&connection).is_err());
     }
 
     #[test]
