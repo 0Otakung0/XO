@@ -44,6 +44,8 @@ pub struct ArtistGridSnapshot {
 pub enum ArtistGridError {
     #[error("ArtistGrid network request failed: {0}")]
     Network(#[from] ureq::Error),
+    #[error("ArtistGrid response could not be read: {0}")]
+    Io(#[from] std::io::Error),
     #[error("ArtistGrid returned invalid JSON: {0}")]
     Json(#[from] serde_json::Error),
     #[error("ArtistGrid artist directory could not be parsed: {0}")]
