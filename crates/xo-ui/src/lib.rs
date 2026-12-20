@@ -117,11 +117,13 @@ pub fn render_with_theme(ctx: &Context, state: &mut UiState, theme: &Theme) {
             });
             ui.add_space(20.0);
 
-            match state.selected_tab {
-                LibraryTab::ListenNow => render_listen_now(ui, state, theme),
-                LibraryTab::Library => render_library(ui, state, theme),
-                LibraryTab::Search => render_search(ui, state, theme),
-            }
+            egui::ScrollArea::vertical().show(ui, |ui| {
+                match state.selected_tab {
+                    LibraryTab::ListenNow => render_listen_now(ui, state, theme),
+                    LibraryTab::Library => render_library(ui, state, theme),
+                    LibraryTab::Search => render_search(ui, state, theme),
+                }
+            });
         });
 }
 
@@ -278,29 +280,27 @@ fn render_library(ui: &mut egui::Ui, state: &mut UiState, theme: &Theme) {
             theme,
         );
     } else {
-        egui::ScrollArea::vertical().show(ui, |ui| {
-            for track in state.tracks.clone() {
-                let (edit_clicked, delete_clicked, sources_clicked) =
-                    track_row_with_actions(ui, &track, theme);
-                if edit_clicked {
-                    state.editing_track_id = Some(track.id.clone());
-                    state.new_track_title = track.title.clone();
-                    state.new_track_artist = track.artist.clone();
-                    state.new_track_release_kind = track.release_kind;
-                    state.new_track_artwork_uri = track.artwork_uri.clone().unwrap_or_default();
-                    state.status_message = None;
-                }
-                if delete_clicked {
-                    state.delete_confirmation = Some(track.clone());
-                }
-                if sources_clicked {
-                    state.selected_source_track_id = Some(track.id.clone());
-                    state.pending_source_track_id = Some(track.id.clone());
-                    state.sources.clear();
-                    state.status_message = None;
-                }
+        for track in state.tracks.clone() {
+            let (edit_clicked, delete_clicked, sources_clicked) =
+                track_row_with_actions(ui, &track, theme);
+            if edit_clicked {
+                state.editing_track_id = Some(track.id.clone());
+                state.new_track_title = track.title.clone();
+                state.new_track_artist = track.artist.clone();
+                state.new_track_release_kind = track.release_kind;
+                state.new_track_artwork_uri = track.artwork_uri.clone().unwrap_or_default();
+                state.status_message = None;
             }
-        });
+            if delete_clicked {
+                state.delete_confirmation = Some(track.clone());
+            }
+            if sources_clicked {
+                state.selected_source_track_id = Some(track.id.clone());
+                state.pending_source_track_id = Some(track.id.clone());
+                state.sources.clear();
+                state.status_message = None;
+            }
+        }
     }
 
     if let Some(track_id) = state.selected_source_track_id.clone() {
