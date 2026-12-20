@@ -4,6 +4,7 @@ members = [
     "crates/xo-core",
     "crates/xo-data",
     "crates/xo-ui",
+    "apps/xo-android",
 ]
 
 [workspace.package]
