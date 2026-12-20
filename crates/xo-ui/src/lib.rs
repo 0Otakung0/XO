@@ -472,6 +472,15 @@ mod tests {
     }
 
     #[test]
+    fn release_kind_options_cover_every_domain_variant() {
+        assert_eq!(release_kind_options().len(), 7);
+        for (kind, label) in release_kind_options() {
+            assert!(!label.is_empty());
+            assert!(!release_kind_label(kind).is_empty());
+        }
+    }
+
+    #[test]
     fn dark_theme_tokens_are_available_for_overrides() {
         let mut custom = Theme::default();
         custom.accent = Color32::from_rgb(90, 120, 240);
